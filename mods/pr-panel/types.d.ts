@@ -31,6 +31,8 @@ type Pull = {
   mergeState: string; reviewDecision: string | null; reviews: { login: string; state: string }[]; requested: string[];
   threads: { total: number; open: number }; firstThread?: string | null; rollup: string | null; checks: Check[];
   behind: number | null; site?: "github" | "gitlab"; approvalsLeft: number | null;
+  /** Whom the approvals left wait on, from GitLab's approval rules, by group or person. GitHub has none */
+  approvers?: string[];
   /** The head commit the panel read, which a merge must still find, and whether the user may merge */
   headSha: string | null; canMerge: boolean;
   /** GitHub's merge method for the user on this repository, as MERGE, SQUASH or REBASE. Null on GitLab */

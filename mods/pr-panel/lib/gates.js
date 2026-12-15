@@ -114,8 +114,9 @@ function checksGate(pull, durations, now) {
 }
 
 /**
- * The reviews gate while it waits on reviewers. Its tooltip has a line for what is left, a line for whom to chase and a
- * line for who approved already. The chase line names everyone, since the card's circles show two or three
+ * The reviews gate while it waits on reviewers. Its tooltip has a line for what is left and from whom, a line for whom
+ * to chase and a line for who approved already. The chase line names everyone, since the card's circles show two or
+ * three. With nobody to chase, it asks for a reviewer unless the rules already name whom the approvals wait on
  * @param {Pull} pull
  * @param {string[]} approved
  * @return {Gate}
@@ -123,12 +124,14 @@ function checksGate(pull, durations, now) {
 function waitingGate(pull, approved) {
   const required = pull.reviewDecision === Decision.REVIEW_REQUIRED ? ReviewsWords.APPROVAL_REQUIRED
     : ReviewsWords.NO_APPROVAL_REQUIRED;
+  const approvers = pull.approvers ?? [];
   const left = typeof pull.approvalsLeft === "number"
-    ? fill(ReviewsWords.APPROVALS_LEFT, { approvals: plural(pull.approvalsLeft, Noun.APPROVAL) }) : required;
-  const ask = pull.requested.length ? fill(ReviewsWords.CHASE, { people: everyone(pull.requested) })
-    : ReviewsWords.NO_REVIEWER;
+    ? fill(approvers.length ? ReviewsWords.APPROVALS_LEFT_FROM : ReviewsWords.APPROVALS_LEFT,
+      { approvals: plural(pull.approvalsLeft, Noun.APPROVAL), people: everyone(approvers) }) : required;
+  const ask = pull.requested.length ? [fill(ReviewsWords.CHASE, { people: everyone(pull.requested) })]
+    : approvers.length ? [] : [ReviewsWords.NO_REVIEWER];
   const by = approved.length ? [fill(ReviewsWords.APPROVED_BY, { people: everyone(approved) })] : [];
-  const lines = [left, ask, ...by];
+  const lines = [left, ...ask, ...by];
   return { kind: GateKind.REVIEWS, tone: Tone.WAITING, icon: Icon.USERS, text: ReviewsWords.WAITING,
     tip: lines.join(LINE_BREAK), action: Action.OPEN, url: pull.url, people: pull.requested };
 }
@@ -235,7 +238,10 @@ function gateLine(pull, gate) {
       return fill(gate.text === ChecksWords.RUNNING ? StatusWords.RUNNING : StatusWords.RUNNING_LEFT, values);
     case Tone.CHANGES: return StatusWords.CHANGES;
     case Tone.THREADS: return plural(pull.threads.open, Noun.OPEN_THREAD);
-    case Tone.WAITING: return gate.people?.length ? StatusWords.WAITING_ON : StatusWords.NO_REVIEWER;
+    case Tone.WAITING:
+      if (gate.people?.length) return StatusWords.WAITING_ON;
+      return pull.approvers?.length ? fill(StatusWords.NEEDS, { people: listed(pull.approvers) })
+        : StatusWords.NO_REVIEWER;
     default: return StatusWords.CHECKING;
   }
 }

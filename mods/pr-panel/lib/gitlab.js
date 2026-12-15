@@ -11,6 +11,7 @@ export const GITLAB_QUERY = `{
       resolvableDiscussionsCount resolvedDiscussionsCount
       project { fullPath path }
       reviewers(first: 20) { nodes { username name mergeRequestInteraction { reviewState } } }
+      approvalState { rules { approved groups { nodes { name } } users { nodes { username name } } } }
       headPipeline { id status path startedAt createdAt }
     } }
   }
@@ -85,6 +86,20 @@ function readReviewers(node) {
     name: reviewer.name || reviewer.username,
     state: reviewer.mergeRequestInteraction?.reviewState ?? ReviewState.UNREVIEWED,
   }));
+}
+
+/**
+ * Whom the approvals left wait on: the groups and people of each approval rule not approved yet. A rule anyone may
+ * approve names nobody
+ * @param {any} node
+ * @return {string[]}
+ */
+function readApprovers(node) {
+  const rules = (node.approvalState?.rules ?? []).filter((/** @type {any} */ rule) => !rule.approved);
+  return [...new Set(rules.flatMap((/** @type {any} */ rule) => [
+    ...(rule.groups?.nodes ?? []).map((/** @type {any} */ group) => group.name),
+    ...(rule.users?.nodes ?? []).map((/** @type {any} */ user) => user.name || user.username),
+  ]))];
 }
 
 /**
@@ -171,6 +186,7 @@ export function readMergeRequest(node) {
     behind: null,
     site: Site.GITLAB,
     approvalsLeft,
+    approvers: readApprovers(node),
     headSha: node.diffHeadSha ?? null,
     canMerge: Boolean(node.userPermissions?.canMerge),
     mergeMethod: null,

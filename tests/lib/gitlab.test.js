@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { judge, summary } from "../../mods/pr-panel/lib/gates.js";
+import { judge, status, summary } from "../../mods/pr-panel/lib/gates.js";
 import {
   GITLAB_QUERY, failedJobsQuery, gitlabThreadsQuery, gitlabWorkflow, pipelineDurationsQuery, readFailedJobs,
   readGitlabThreads, readMergeRequest, readPipelineDurations, workflowProject,
@@ -134,6 +134,29 @@ test("waiting on approvals goes to its own section, naming whom to chase", () =>
   const nobody = judge(gitlabPull({ approvalsLeft: 1, reviewers: { nodes: [] } }), {}, NOW);
   assert.equal(nobody.gates[2].tip, "1 approval left\nNo reviewer yet: ask for a review");
   assert.deepEqual(summary([judged, nobody]).rows, [{ label: "Waiting for approval", count: 2 }]);
+});
+
+test("the groups or people of the approval rules left name whom the approvals wait on", () => {
+  /**
+   * @param {boolean} approved
+   * @param {string[]} groups
+   * @param {{ username: string, name?: string }[]} [users]
+   */
+  const rule = (approved, groups, users = []) => ({ approved, groups: { nodes: groups.map((name) => ({ name })) },
+    users: { nodes: users } });
+  const rules = [{ approved: false }, rule(false, []), rule(true, ["BackEnd"]), rule(false, ["platform", "BackEnd"]),
+    rule(false, ["platform"], [{ username: "jane", name: "Jane Doe" }, { username: "max" }])];
+  assert.ok(GITLAB_QUERY.includes("approvalState"));
+  assert.deepEqual(gitlabPull({ approvalState: { rules } }).approvers, ["platform", "BackEnd", "Jane Doe", "max"]);
+  assert.deepEqual(gitlabPull().approvers, []);
+  const one = judge(gitlabPull({ approvalsLeft: 1, reviewers: { nodes: [reviewer("richard", "APPROVED")] },
+    approvalState: { rules: [rule(true, ["BackEnd"]), rule(false, ["platform"])] } }), {}, NOW);
+  assert.equal(one.gates[2].tip, "1 approval left from platform\nApproved by richard");
+  assert.deepEqual(status(one), { text: "Needs platform", gate: 2 });
+  const chased = judge(gitlabPull({ approvalsLeft: 2, reviewers: { nodes: [reviewer("erika", "UNREVIEWED")] },
+    approvalState: { rules: [rule(false, ["platform"]), rule(false, ["BackEnd"])] } }), {}, NOW);
+  assert.equal(chased.gates[2].tip, "2 approvals left from platform and BackEnd\nChase erika for a review");
+  assert.deepEqual(status(chased), { text: "Waiting on", gate: 2, people: ["erika"] });
 });
 
 test("a branch that needs a rebase is behind, a conflict wins, and a manual pipeline has passed", () => {
