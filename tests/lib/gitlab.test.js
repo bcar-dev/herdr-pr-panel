@@ -153,10 +153,34 @@ test("the groups or people of the approval rules left name whom the approvals wa
     approvalState: { rules: [rule(true, ["BackEnd"]), rule(false, ["platform"])] } }), {}, NOW);
   assert.equal(one.gates[2].tip, "1 approval left from platform\nApproved by richard");
   assert.deepEqual(status(one), { text: "Needs platform", gate: 2 });
-  const chased = judge(gitlabPull({ approvalsLeft: 2, reviewers: { nodes: [reviewer("erika", "UNREVIEWED")] },
+  const erika = { username: "erika",
+    mergeRequestInteraction: { reviewState: "UNREVIEWED", applicableApprovalRules: [{ approved: false }] } };
+  const chased = judge(gitlabPull({ approvalsLeft: 2, reviewers: { nodes: [erika] },
     approvalState: { rules: [rule(false, ["platform"]), rule(false, ["BackEnd"])] } }), {}, NOW);
   assert.equal(chased.gates[2].tip, "2 approvals left from platform and BackEnd\nChase erika for a review");
   assert.deepEqual(status(chased), { text: "Waiting on", gate: 2, people: ["erika"] });
+});
+
+test("approvals left chase only the reviewers who may approve a rule not approved yet, or anyone's rule", () => {
+  /**
+   * An unreviewed reviewer, with whether each rule they may approve is approved
+   * @param {string} username
+   * @param {boolean[]} rules
+   */
+  const eligible = (username, rules) => ({ username, mergeRequestInteraction: { reviewState: "UNREVIEWED",
+    applicableApprovalRules: rules.map((approved) => ({ approved })) } });
+  const platform = { approved: false, type: "CODE_OWNER", groups: { nodes: [{ name: "platform" }] } };
+  const rules = [{ approved: true, type: "ANY_APPROVER" }, { approved: true, type: "CODE_OWNER" }, platform];
+  const reviewers = { nodes: [reviewer("john", "APPROVED"), eligible("richard", [true]), eligible("fred", [true, false])] };
+  assert.ok(GITLAB_QUERY.includes("applicableApprovalRules"));
+  assert.deepEqual(gitlabPull({ approvalsLeft: 1, reviewers, approvalState: { rules } }).requested, ["fred"]);
+  const anyone = [{ approved: false, type: "ANY_APPROVER" }, platform];
+  assert.deepEqual(gitlabPull({ approvalsLeft: 1, reviewers, approvalState: { rules: anyone } }).requested,
+    ["richard", "fred"]);
+  const backend = judge(gitlabPull({ approvalsLeft: 1, approvalState: { rules },
+    reviewers: { nodes: [reviewer("john", "APPROVED"), eligible("richard", [true])] } }), {}, NOW);
+  assert.equal(backend.gates[2].tip, "1 approval left from platform\nApproved by john");
+  assert.deepEqual(status(backend), { text: "Needs platform", gate: 2 });
 });
 
 test("a branch that needs a rebase is behind, a conflict wins, and a manual pipeline has passed", () => {

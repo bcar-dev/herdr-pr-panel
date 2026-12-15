@@ -10,8 +10,10 @@ export const GITLAB_QUERY = `{
       conflicts detailedMergeStatus shouldBeRebased approvalsLeft diffHeadSha userPermissions { canMerge }
       resolvableDiscussionsCount resolvedDiscussionsCount
       project { fullPath path }
-      reviewers(first: 20) { nodes { username name mergeRequestInteraction { reviewState } } }
-      approvalState { rules { approved groups { nodes { name } } users { nodes { username name } } } }
+      reviewers(first: 20) { nodes {
+        username name mergeRequestInteraction { reviewState applicableApprovalRules { approved } }
+      } }
+      approvalState { rules { approved type groups { nodes { name } } users { nodes { username name } } } }
       headPipeline { id status path startedAt createdAt }
     } }
   }
@@ -52,6 +54,9 @@ const PIPELINE_TONES = Object.freeze({
   [PipelineStatus.CANCELED]: Tone.OK, [PipelineStatus.CANCELING]: Tone.OK, [PipelineStatus.FAILED]: Tone.FAILED,
 });
 
+/** The type of the approval rule any member may approve, which GitLab leaves out of a reviewer's own rules */
+const ANY_APPROVER = "ANY_APPROVER";
+
 /** The name of a merge request's one check, its head pipeline */
 const PIPELINE_CHECK = "pipeline";
 /** The prefix of a workflow id that stands for a project's pipelines, followed by the project's path */
@@ -77,25 +82,27 @@ export function workflowProject(workflow) {
 }
 
 /**
+ * The reviewers, each with whether they may approve one of the rules not approved yet
  * @param {any} node
- * @return {{ login: string, name: string, state: string }[]}
+ * @return {{ login: string, name: string, state: string, open: boolean }[]}
  */
 function readReviewers(node) {
   return (node.reviewers?.nodes ?? []).map((/** @type {any} */ reviewer) => ({
     login: reviewer.username,
     name: reviewer.name || reviewer.username,
     state: reviewer.mergeRequestInteraction?.reviewState ?? ReviewState.UNREVIEWED,
+    open: (reviewer.mergeRequestInteraction?.applicableApprovalRules ?? [])
+      .some((/** @type {any} */ rule) => !rule.approved),
   }));
 }
 
 /**
  * Whom the approvals left wait on: the groups and people of each approval rule not approved yet. A rule anyone may
  * approve names nobody
- * @param {any} node
+ * @param {any[]} rules the rules not approved yet
  * @return {string[]}
  */
-function readApprovers(node) {
-  const rules = (node.approvalState?.rules ?? []).filter((/** @type {any} */ rule) => !rule.approved);
+function readApprovers(rules) {
   return [...new Set(rules.flatMap((/** @type {any} */ rule) => [
     ...(rule.groups?.nodes ?? []).map((/** @type {any} */ group) => group.name),
     ...(rule.users?.nodes ?? []).map((/** @type {any} */ user) => user.name || user.username),
@@ -144,7 +151,8 @@ function readPipeline(node, fullPath) {
 
 /**
  * Reads one merge request from the answer to GITLAB_QUERY, in a pull request's shape. It waits on reviewers when the
- * rules require approvals, or, with no rule, when reviewers were asked and nobody approved yet
+ * rules require approvals, or, with no rule, when reviewers were asked and nobody approved yet. Approvals left chase
+ * only the reviewers who may approve a rule not approved yet, everyone when that rule is anyone's
  * @param {any} node
  * @return {Pull}
  */
@@ -155,7 +163,10 @@ export function readMergeRequest(node) {
     ? [{ login: reviewer.login, state: VERDICTS[reviewer.state] }] : []));
   const approvalsLeft = Number(node.approvalsLeft) || 0;
   const approved = reviews.some((review) => review.state === Verdict.APPROVED);
-  const unreviewed = reviewers.filter((reviewer) => !VERDICTS[reviewer.state]).map((reviewer) => reviewer.name);
+  const open = (node.approvalState?.rules ?? []).filter((/** @type {any} */ rule) => !rule.approved);
+  const anyone = !approvalsLeft || !open.length || open.some((/** @type {any} */ rule) => rule.type === ANY_APPROVER);
+  const unreviewed = reviewers.filter((reviewer) => !VERDICTS[reviewer.state] && (anyone || reviewer.open))
+    .map((reviewer) => reviewer.name);
   const waiting = approvalsLeft > 0 || (!approved && unreviewed.length > 0);
   const changes = node.detailedMergeStatus === MergeStatus.REQUESTED_CHANGES
     || reviews.some((review) => review.state === Verdict.CHANGES_REQUESTED);
@@ -186,7 +197,7 @@ export function readMergeRequest(node) {
     behind: null,
     site: Site.GITLAB,
     approvalsLeft,
-    approvers: readApprovers(node),
+    approvers: readApprovers(open),
     headSha: node.diffHeadSha ?? null,
     canMerge: Boolean(node.userPermissions?.canMerge),
     mergeMethod: null,
