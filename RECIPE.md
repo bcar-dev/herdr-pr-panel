@@ -103,11 +103,13 @@ rest, the square filled as when it blocks (or an empty 20 px when that look neve
 
 - Branch: Up to date, Conflict, Behind, Checking, Agent starting, Rebasing, Merging
 - Checks: No checks, Passed, Running, Failed
-- Reviews: None asked, Approved, Waiting, No reviewer, Changes
+- Reviews: None asked, Approved, Waiting, Needs a group, No reviewer, Changes
 - Threads: None, Resolved, Open
 
 A last block, "When no gate blocks", shows a whole card's four squares and status for Ready, Draft and Blocked. Every
-row is drawn from made-up cards with the cards' own drawing, and its clicks do nothing.
+row is drawn from made-up cards with the cards' own drawing, and its clicks do nothing. The three waiting looks are told
+apart by the status they give, "Waiting on", "Needs {people}" or "No reviewer yet", from the same function that writes
+a card's status, so a row always shows the status it names.
 
 **Tooltips.** A control's tooltip is a card below it, 6 px down: 9 px padding at its sides and 5 px above and below,
 8 px corners, the theme's popover color, a 1 px border, a medium shadow, 12 px text, at most 300 px wide. A short one
@@ -141,8 +143,11 @@ line the tool printed.
 - Reviews: changes when a reviewer asked for changes. Waiting when reviewers are asked or an approval is required; its
   tooltip says "1 approval left" (or "Approval required", "No approval required"), then "Chase Jane Doe and joe for
   a review" or "No reviewer yet: ask for a review", then "Approved by joe" when someone did. Approved when the site
-  says so or a reviewer approved. On GitLab it waits while the rules require approvals, or, with no rule, while
-  reviewers are asked and nobody approved.
+  says so or a reviewer approved. On GitHub a person asked beside a team asked that they are in stands for it, since
+  their review counts for the team: the team leaves the faces and the person is chased with its name, as in "Chase
+  john (Backend) for a review". On GitLab it waits while the rules require approvals, or, with no rule, while
+  reviewers are asked and nobody approved; "1 approval left from platform" names the groups and people of the rules
+  not approved yet, and with nobody asked the status says "Needs platform" in purple.
 - Threads: open while review threads are unresolved, resolved when all are, else none.
 
 **The card's state** is its most urgent problem, in this order: conflict, behind, failed, changes, threads, running,
@@ -268,7 +273,9 @@ agent), `repos` (folders whose sub-folders hold clones) and `ready_glow_seconds`
 - `cli.js` runs the tools; `sources.js` reads each site; `checkout.js` finds or makes the checkout; `actions.js` opens
   pages, rebases, merges and starts agents.
 - `lib/`, free of Herdr: `github.js` and `gitlab.js` hold the queries and turn each answer into one shape of pull
-  request; `gates.js` judges the squares, the state, the section, the status and the button's counts; `model.js` the
+  request, with `graphql.js` building every query that asks one aliased part per item and reading its answers back;
+  `cache.js` tells whether a cached value is still fresh; `gates.js` judges the squares, the state, the section, the
+  status and the button's counts; `model.js` the
   closed sets; `words.js` every text, with `{name}` slots that `fill` in `format.js` fills; `durations.js` the time
   left, from `LEARNED_RUNS = 5`; `faces.js`, `links.js`, `agent.js`, `settings.js`, `color.js`; `samples/` and
   `legend.js`, the made-up cards the legend is drawn from.
@@ -312,13 +319,20 @@ api.github.com and the GitLab host.
   `headRefOid`, repository with its `viewerPermission` (ADMIN, MAINTAIN and WRITE may merge) and
   `viewerDefaultMergeMethod`, head repository (a different one is a fork), base and head branches, `mergeable`,
   `mergeStateStatus`, `reviewDecision`, the base branch's `requiredApprovingReviewCount`, `reviewRequests(first: 10)`
-  (a user by their name, else their login; a team by its name), `latestOpinionatedReviews(first: 10)`,
+  (a user by their name, else their login; a team by its name, with its `combinedSlug`),
+  `latestOpinionatedReviews(first: 10)`,
   `reviewThreads(first: 100)` with each one's first comment's url, and the last commit's `statusCheckRollup` with
   `contexts(first: 100)`: each `CheckRun` (name, status, conclusion, start, page, workflow run and workflow ids) or
   `StatusContext`.
 - `gh api graphql -f query=<query>` with one alias per pull request not from a fork, such as
   `p0: repository(owner: "<owner>", name: "<repo>") { ref(qualifiedName: "refs/heads/<base>") {
   compare(headRef: "refs/heads/<head>") { behindBy } } }`. When it fails, the count stays unknown.
+- `gh api graphql -f query=<query>` with one alias per team asked beside a person, at the same time as the behind
+  query and only when some pull request asks both, such as `t0: organization(login: "<org>") { team(slug: "<slug>")
+  { members(first: 100) { nodes { login } } } }`. It needs the `read:org` scope, which `gh auth login` asks for. When
+  it fails, the team and the person both stay to chase. The members of the teams, or that GitHub would not name them,
+  are kept in the shared state with when they were read. Every team asked is read again together once they are
+  `TEAMS_TTL_MS = 60 * 60_000` old, or when a team they lack is asked; until then nothing is asked or stored.
 - `gh api repos/<owner>/<repo>/actions/workflows/<id>/runs?status=success&per_page=5`: each run's length is its
   `updated_at` minus its `run_started_at`, or its `created_at`.
 - `glab api graphql [--hostname <host>] -f query=<query>`: `currentUser { username assignedMergeRequests(state:

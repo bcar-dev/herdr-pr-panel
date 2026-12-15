@@ -1,7 +1,11 @@
-import { DURATION_TTL_MS } from "./config.js";
+import { DURATION_TTL_MS, TEAMS_TTL_MS } from "./config.js";
+import { isFresh } from "./lib/cache.js";
 import { MissingTool, githubApi, githubGraphql, gitlabGraphql } from "./cli.js";
 import { LEARNED_RUNS, median, workflowsToLearn } from "./lib/durations.js";
-import { PULLS_QUERY, behindQuery, passedRunsPath, readBehind, readPull, runLengths } from "./lib/github.js";
+import {
+  PULLS_QUERY, askedOf, behindQuery, passedRunsPath, readBehind, readPull, readTeams, runLengths, teamsQuery,
+  teamsToRead, withTeams,
+} from "./lib/github.js";
 import {
   GITLAB_QUERY, failedJobsQuery, gitlabThreadsQuery, pipelineDurationsQuery, readFailedJobs, readGitlabThreads,
   readMergeRequest, readPipelineDurations, workflowProject,
@@ -10,11 +14,14 @@ import { gitlabOrigin } from "./lib/links.js";
 import { siteOf } from "./lib/model.js";
 
 const SECOND_MS = 1000;
+/** No team read yet */
+export const NO_TEAMS = Object.freeze({ at: 0, members: Object.freeze({}) });
 /** The length stored when the site cannot tell it. The card then shows no time left until the next try */
 const UNKNOWN_LENGTH = 0;
 
 /**
- * @typedef {{ pulls: Pull[], login: string | null }} Reading
+ * @typedef {{ pulls: Pull[], login: string | null, teams?: TeamCache }} Reading the pull requests, the login, and on
+ *   GitHub the members of the teams they ask when those changed
  * @typedef {Reading & { error: string | null, missing: boolean }} SiteReading
  * @typedef {Record<string, { ms: number, at: number }>} LengthCache each workflow's median length, by workflow id, and
  *   when it was learned
@@ -37,15 +44,40 @@ async function readBehindCounts(pulls) {
 }
 
 /**
- * The pull requests GitHub's search finds, with how far each is behind its base
+ * The members of the teams asked beside a person, from the cache while it is under an hour old and knows each of them,
+ * else read again from GitHub together. A team GitHub will not name the members of, for a login without the read:org
+ * scope or a team it cannot see, is kept with none, and the team and the person both stay to chase
+ * @param {Asked[][]} asked whom each pull request asks
+ * @param {TeamCache} cache
+ * @return {Promise<TeamCache>} the cache itself when it still holds
+ */
+async function learnTeams(asked, cache) {
+  const now = Date.now();
+  const teams = teamsToRead(asked);
+  const query = teamsQuery(teams);
+  if (!query || (teams.every((team) => cache.members[team]) && isFresh(cache, now, TEAMS_TTL_MS))) return cache;
+  /** @type {Record<string, string[]>} */
+  const read = await githubGraphql(query).then((answer) => readTeams(teams, answer), () => ({}));
+  return { at: now, members: Object.fromEntries(teams.map((team) => [team, read[team] ?? []])) };
+}
+
+/**
+ * The pull requests GitHub's search finds, with how far each is behind its base, and whom each waits on once the
+ * people asked stand for the teams asked they are in
  * @param {Settings} settings
+ * @param {TeamCache} [teams] the members of the teams read lately
  * @return {Promise<Reading>}
  */
-export async function readGithub(settings) {
+export async function readGithub(settings, teams = NO_TEAMS) {
   const answer = await githubGraphql(PULLS_QUERY, { q: settings.search });
-  const pulls = (answer.data?.search?.nodes ?? []).filter((/** @type {any} */ node) => node?.url).map(readPull);
-  await readBehindCounts(pulls);
-  return { pulls, login: answer.data?.viewer?.login ?? null };
+  const nodes = (answer.data?.search?.nodes ?? []).filter((/** @type {any} */ node) => node?.url);
+  /** @type {Pull[]} */
+  const pulls = nodes.map(readPull);
+  /** @type {Asked[][]} */
+  const asked = nodes.map(askedOf);
+  const [, learned] = await Promise.all([readBehindCounts(pulls), learnTeams(asked, teams)]);
+  return { pulls: pulls.map((pull, nth) => withTeams(pull, asked[nth], learned.members)),
+    login: answer.data?.viewer?.login ?? null, ...(learned === teams ? {} : { teams: learned }) };
 }
 
 /**
@@ -100,11 +132,12 @@ export async function settle(reading, site, previous) {
  * @return {Promise<Record<string, number>>} each workflow's length in ms, by workflow id
  */
 async function learnGitlabLengths(workflows, settings) {
-  if (!workflows.length) return {};
   const projects = workflows.map((workflow) => /** @type {string} */ (workflowProject(workflow)));
+  const query = pipelineDurationsQuery(projects, LEARNED_RUNS);
+  if (!query) return {};
   const unknown = Object.fromEntries(workflows.map((workflow) => [workflow, UNKNOWN_LENGTH]));
   try {
-    const answer = await gitlabGraphql(pipelineDurationsQuery(projects, LEARNED_RUNS), settings.gitlabHost);
+    const answer = await gitlabGraphql(query, settings.gitlabHost);
     const seconds = readPipelineDurations(answer, projects);
     return Object.fromEntries(workflows.map((workflow, nth) => [workflow, (median(seconds[nth]) ?? 0) * SECOND_MS]));
   } catch {

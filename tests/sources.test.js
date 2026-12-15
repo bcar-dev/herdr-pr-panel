@@ -9,7 +9,8 @@ import { parseSettings } from "../mods/pr-panel/lib/settings.js";
 import { failedGitlabJobs, learnDurations, readGithub, readGitlab, settle } from "../mods/pr-panel/sources.js";
 import { clock } from "./fixtures/context.js";
 import {
-  MERGE_URL, NOW, PIPELINE_ID, PULL_URL, check, githubNode, githubPull, gitlabPull, mergeRequestNode,
+  MERGE_URL, NOW, PIPELINE_ID, PULL_URL, askedPerson, askedTeam, check, githubNode, githubPull, gitlabPull,
+  mergeRequestNode, teamMembers,
 } from "./fixtures/pulls.js";
 import { failed, json, shell } from "./fixtures/shell.js";
 
@@ -53,6 +54,44 @@ test("GitHub's search reads each pull request, then how far each own branch is b
   assert.deepEqual(reading.pulls.map((pull) => [pull.url, pull.behind]), [[PULL_URL, 2], [FORK.url, null]]);
   assert.deepEqual(recorded.executed[0][1].slice(-2), ["-f", "q=is:pr author:@me"]);
   assert.match(recorded.executed[1][1][3], /^query=\{ p0: repository/);
+});
+
+const TEAMS = "gh api graphql -f query={ t";
+/** A fork, so nothing asks how far it is behind, that asks the Backend team and john-doe */
+const BOTH = { ...FORK, reviewRequests: { nodes: [askedTeam("Backend"), askedPerson("john-doe")] } };
+
+test("a person asked beside a team they are in is chased for it, once GitHub names the team's members", async () => {
+  stub.exec = shell({ [SEARCH]: searched([githubNode(BOTH)]), [TEAMS]: json(teamMembers("john-doe")) });
+  const { pulls, teams } = await readGithub(SETTINGS);
+  assert.deepEqual([pulls[0].requested, pulls[0].teamsOf], [["john-doe"], { "john-doe": ["Backend"] }]);
+  assert.deepEqual(teams, { at: NOW, members: { "example/backend": ["john-doe"] } });
+  assert.match(recorded.executed[1][1][3], /^query=\{ t0: organization\(login: "example"\) \{ team\(slug: "backend"\)/);
+});
+
+test("the team and the person both stay to chase when GitHub will not name the team's members", async () => {
+  stub.exec = shell({ [SEARCH]: searched([githubNode(BOTH)]),
+    [TEAMS]: failed("Your token has not been granted the required scopes") });
+  const { pulls, teams } = await readGithub(SETTINGS);
+  assert.deepEqual([pulls[0].requested, pulls[0].teamsOf], [["Backend", "john-doe"], undefined]);
+  assert.deepEqual(teams, { at: NOW, members: { "example/backend": [] } }, "not asked again for the hour");
+});
+
+test("a cache under an hour old that knows every team asked is used as it is, and not stored again", async () => {
+  stub.exec = shell({ [SEARCH]: searched([githubNode(BOTH)]) });
+  const cache = { at: NOW - 59 * MINUTE, members: { "example/backend": ["john-doe"], "example/gone": ["jane"] } };
+  const { pulls, teams } = await readGithub(SETTINGS, cache);
+  assert.deepEqual([pulls[0].requested, teams], [["john-doe"], undefined]);
+  stub.exec = shell({ [SEARCH]: searched([githubNode(FORK)]) });
+  assert.equal((await readGithub(SETTINGS, cache)).teams, undefined, "no team asked: nothing to read");
+  assert.equal(recorded.executed.length, 2, "the searches alone");
+});
+
+test("every team asked is read again together once the cache is an hour old, or a team it lacks is asked", async () => {
+  stub.exec = shell({ [SEARCH]: searched([githubNode(BOTH)]), [TEAMS]: json(teamMembers("john-doe")) });
+  const read = { at: NOW, members: { "example/backend": ["john-doe"] } };
+  const old = { at: NOW - 60 * MINUTE, members: { "example/backend": [] } };
+  assert.deepEqual((await readGithub(SETTINGS, old)).teams, read);
+  assert.deepEqual((await readGithub(SETTINGS, { at: NOW, members: { "example/mobile": [] } })).teams, read);
 });
 
 test("the behind counts stay unknown when GitHub cannot compare the branches", async () => {

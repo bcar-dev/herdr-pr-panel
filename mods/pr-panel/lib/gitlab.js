@@ -1,3 +1,4 @@
+import { batchAnswers, batchQuery } from "./graphql.js";
 import { Decision, Mergeable, MergeState, Site, Tone, Verdict } from "./model.js";
 import { gitlabOrigin } from "./links.js";
 
@@ -210,12 +211,11 @@ export function readMergeRequest(node) {
  * @param {Pull[]} pulls
  */
 export function gitlabThreadsQuery(pulls) {
-  const parts = pulls.flatMap((pull, nth) => (pull.site === Site.GITLAB && pull.threads.open > 0 ? [
-    `${THREADS_ALIAS}${nth}: project(fullPath: ${JSON.stringify(pull.nameWithOwner)}) {`
-    + ` mergeRequest(iid: ${JSON.stringify(String(pull.number))}) {`
-    + " discussions(first: 100) { nodes { resolvable resolved notes(first: 1) { nodes { url } } } } } }",
-  ] : []));
-  return parts.length ? `{ ${parts.join("\n")} }` : null;
+  return batchQuery(THREADS_ALIAS, pulls.map((pull) => (pull.site === Site.GITLAB && pull.threads.open > 0
+    ? `project(fullPath: ${JSON.stringify(pull.nameWithOwner)}) {`
+      + ` mergeRequest(iid: ${JSON.stringify(String(pull.number))}) {`
+      + " discussions(first: 100) { nodes { resolvable resolved notes(first: 1) { nodes { url } } } } } }"
+    : null)));
 }
 
 /**
@@ -224,8 +224,9 @@ export function gitlabThreadsQuery(pulls) {
  * @param {any} answer
  */
 export function readGitlabThreads(pulls, answer) {
+  const answers = batchAnswers(answer, THREADS_ALIAS, pulls.length);
   pulls.forEach((pull, nth) => {
-    const discussions = answer?.data?.[`${THREADS_ALIAS}${nth}`]?.mergeRequest?.discussions?.nodes ?? [];
+    const discussions = answers[nth]?.mergeRequest?.discussions?.nodes ?? [];
     const open = discussions.find((/** @type {any} */ discussion) => discussion.resolvable && !discussion.resolved);
     if (open) pull.firstThread = open.notes?.nodes?.[0]?.url ?? null;
   });
@@ -254,15 +255,13 @@ export function readFailedJobs(answer, origin) {
 }
 
 /**
- * The query for how long each project's last passed merge request pipelines took
+ * The query for how long each project's last passed merge request pipelines took. Null with no project
  * @param {string[]} projects their paths
  * @param {number} count pipelines per project
  */
 export function pipelineDurationsQuery(projects, count) {
-  const parts = projects.map((project, nth) => `${DURATIONS_ALIAS}${nth}:`
-    + ` project(fullPath: ${JSON.stringify(project)}) {`
-    + ` pipelines(status: SUCCESS, source: "merge_request_event", first: ${count}) { nodes { duration } } }`);
-  return `{ ${parts.join("\n")} }`;
+  return batchQuery(DURATIONS_ALIAS, projects.map((project) => `project(fullPath: ${JSON.stringify(project)}) {`
+    + ` pipelines(status: SUCCESS, source: "merge_request_event", first: ${count}) { nodes { duration } } }`));
 }
 
 /**
@@ -272,6 +271,6 @@ export function pipelineDurationsQuery(projects, count) {
  * @return {number[][]}
  */
 export function readPipelineDurations(answer, projects) {
-  return projects.map((_project, nth) => (answer?.data?.[`${DURATIONS_ALIAS}${nth}`]?.pipelines?.nodes ?? [])
+  return batchAnswers(answer, DURATIONS_ALIAS, projects.length).map((project) => (project?.pipelines?.nodes ?? [])
     .map((/** @type {any} */ pipeline) => pipeline.duration));
 }

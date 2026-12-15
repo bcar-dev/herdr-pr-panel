@@ -25,6 +25,32 @@ export function checkRun(overrides = {}) {
 }
 
 /**
+ * A person asked for a review, as GitHub's search answers them
+ * @param {string} login
+ * @param {string} [name]
+ */
+export function askedPerson(login, name = "") {
+  return { requestedReviewer: { login, name } };
+}
+
+/**
+ * A team of the example organization asked for a review, as GitHub's search answers it
+ * @param {string} name
+ * @param {string} [slug]
+ */
+export function askedTeam(name, slug = name.toLowerCase()) {
+  return { requestedReviewer: { name, combinedSlug: `example/${slug}` } };
+}
+
+/**
+ * GitHub's answer to the teams query for one team with these members
+ * @param {...string} logins
+ */
+export function teamMembers(...logins) {
+  return { data: { t0: { team: { members: { nodes: logins.map((login) => ({ login })) } } } } };
+}
+
+/**
  * A pull request as GitHub's search answers it, clean, approved and passing unless overridden
  * @param {Record<string, unknown>} [overrides]
  */

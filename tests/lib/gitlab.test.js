@@ -171,7 +171,8 @@ test("approvals left chase only the reviewers who may approve a rule not approve
     applicableApprovalRules: rules.map((approved) => ({ approved })) } });
   const platform = { approved: false, type: "CODE_OWNER", groups: { nodes: [{ name: "platform" }] } };
   const rules = [{ approved: true, type: "ANY_APPROVER" }, { approved: true, type: "CODE_OWNER" }, platform];
-  const reviewers = { nodes: [reviewer("john", "APPROVED"), eligible("richard", [true]), eligible("fred", [true, false])] };
+  const reviewers = { nodes: [reviewer("john", "APPROVED"), eligible("richard", [true]),
+    eligible("fred", [true, false])] };
   assert.ok(GITLAB_QUERY.includes("applicableApprovalRules"));
   assert.deepEqual(gitlabPull({ approvalsLeft: 1, reviewers, approvalState: { rules } }).requested, ["fred"]);
   const anyone = [{ approved: false, type: "ANY_APPROVER" }, platform];

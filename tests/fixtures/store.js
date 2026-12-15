@@ -5,6 +5,7 @@ import { NOW } from "./pulls.js";
 export const StoreKey = Object.freeze({
   DATA: "pr-panel/data",
   DURATIONS: "pr-panel/durations",
+  TEAMS: "pr-panel/teams",
   WORK: "pr-panel/busy",
   FETCHING: "pr-panel/fetching",
   READY: "pr-panel/ready",

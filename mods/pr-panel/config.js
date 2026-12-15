@@ -57,6 +57,8 @@ export const TICK_MS = 5_000;
 export const GLOW_TICK_MS = 1_000;
 /** How long a workflow's median length is trusted */
 export const DURATION_TTL_MS = 30 * 60_000;
+/** How long a team's members are trusted, or that GitHub would not name them */
+export const TEAMS_TTL_MS = 60 * 60_000;
 export const GH_TIMEOUT_MS = 30_000;
 export const CLONE_TIMEOUT_MS = 600_000;
 

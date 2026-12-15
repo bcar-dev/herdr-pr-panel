@@ -114,9 +114,20 @@ function checksGate(pull, durations, now) {
 }
 
 /**
+ * A reviewer to chase, with the teams asked that they stand for, as in "john (Backend)"
+ * @param {Pull} pull
+ * @param {string} name
+ */
+function chasedName(pull, name) {
+  const teams = pull.teamsOf?.[name];
+  return teams ? fill(ReviewsWords.IN_TEAMS, { person: name, teams: everyone(teams) }) : name;
+}
+
+/**
  * The reviews gate while it waits on reviewers. Its tooltip has a line for what is left and from whom, a line for whom
  * to chase and a line for who approved already. The chase line names everyone, since the card's circles show two or
- * three. With nobody to chase, it asks for a reviewer unless the rules already name whom the approvals wait on
+ * three, each person with the teams asked that they stand for. With nobody to chase, it asks for a reviewer unless the
+ * rules already name whom the approvals wait on
  * @param {Pull} pull
  * @param {string[]} approved
  * @return {Gate}
@@ -128,7 +139,8 @@ function waitingGate(pull, approved) {
   const left = typeof pull.approvalsLeft === "number"
     ? fill(approvers.length ? ReviewsWords.APPROVALS_LEFT_FROM : ReviewsWords.APPROVALS_LEFT,
       { approvals: plural(pull.approvalsLeft, Noun.APPROVAL), people: everyone(approvers) }) : required;
-  const ask = pull.requested.length ? [fill(ReviewsWords.CHASE, { people: everyone(pull.requested) })]
+  const chased = pull.requested.map((name) => chasedName(pull, name));
+  const ask = pull.requested.length ? [fill(ReviewsWords.CHASE, { people: everyone(chased) })]
     : approvers.length ? [] : [ReviewsWords.NO_REVIEWER];
   const by = approved.length ? [fill(ReviewsWords.APPROVED_BY, { people: everyone(approved) })] : [];
   const lines = [left, ...ask, ...by];
@@ -223,6 +235,17 @@ export function judge(pull, durations, now) {
 }
 
 /**
+ * What a card's status says of a review that waits, before its words are filled in: who it waits on, with their faces,
+ * else whom the rules name, else that nobody was asked. The legend tells its waiting looks apart by it
+ * @param {Pull} pull
+ * @param {Gate} gate
+ */
+export function waitingLine(pull, gate) {
+  if (gate.people?.length) return StatusWords.WAITING_ON;
+  return pull.approvers?.length ? StatusWords.NEEDS : StatusWords.NO_REVIEWER;
+}
+
+/**
  * The few words a card's status says of the gate that blocks it
  * @param {Pull} pull
  * @param {Gate} gate
@@ -238,10 +261,7 @@ function gateLine(pull, gate) {
       return fill(gate.text === ChecksWords.RUNNING ? StatusWords.RUNNING : StatusWords.RUNNING_LEFT, values);
     case Tone.CHANGES: return StatusWords.CHANGES;
     case Tone.THREADS: return plural(pull.threads.open, Noun.OPEN_THREAD);
-    case Tone.WAITING:
-      if (gate.people?.length) return StatusWords.WAITING_ON;
-      return pull.approvers?.length ? fill(StatusWords.NEEDS, { people: listed(pull.approvers) })
-        : StatusWords.NO_REVIEWER;
+    case Tone.WAITING: return fill(waitingLine(pull, gate), { people: listed(pull.approvers ?? []) });
     default: return StatusWords.CHECKING;
   }
 }

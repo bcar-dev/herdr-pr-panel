@@ -11,6 +11,7 @@ const Project = Object.freeze({
   LOYALTY: "loyalty",
   EXPORTS: "exports",
   WALLET: "wallet",
+  BILLING: "billing",
 });
 
 /**
@@ -34,6 +35,8 @@ const MergeNumber = Object.freeze({
   FIVE_REVIEWERS: 307,
   /** Its pipeline runs, with the time left from how long the project's pipelines take */
   RUNNING: 308,
+  /** Needs one more approval, from a group an approval rule names, with nobody of it asked to review */
+  GROUP: 309,
 });
 
 /**
@@ -117,7 +120,8 @@ function pipelineSamples(now) {
 }
 
 /**
- * The samples whose threads or reviews gate shows: unresolved threads, and approvals waited on from two or five people
+ * The samples whose threads or reviews gate shows: unresolved threads, approvals waited on from two or five people, and
+ * an approval waited on from a group nobody of which is asked
  * @param {number} now
  */
 function reviewSamples(now) {
@@ -129,6 +133,9 @@ function reviewSamples(now) {
     mergeRequest(MergeNumber.FIVE_REVIEWERS, Project.EXPORTS, "Waiting for approval: five reviewers, two shown", {
       approvalsLeft: 2, reviewers: { nodes: [reviewer("Erika M"), reviewer("Max M"), reviewer("Richard R"),
         reviewer("Fred B"), reviewer("Jane D")] } }, now),
+    mergeRequest(MergeNumber.GROUP, Project.BILLING, "Waiting for approval: a group's rule, nobody of it asked", {
+      approvalsLeft: 1, approvalState: { rules: [{ approved: false, groups: { nodes: [{ name: "platform" }] } }] } },
+    now),
   ];
 }
 

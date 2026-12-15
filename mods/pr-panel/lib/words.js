@@ -54,6 +54,7 @@ export const ReviewsWords = Object.freeze({
   APPROVAL_REQUIRED: "Approval required",
   NO_APPROVAL_REQUIRED: "No approval required",
   CHASE: "Chase {people} for a review",
+  IN_TEAMS: "{person} ({teams})",
   NO_REVIEWER: "No reviewer yet: ask for a review",
   APPROVED: "Approved",
   APPROVED_BY: "Approved by {people}",

@@ -163,6 +163,14 @@ test("the waiting tooltip says the approvals left, then who already approved", (
   assert.equal(item.gates[2].tip, "1 approval left\nChase jane and max for a review\nApproved by joe");
 });
 
+test("a person asked who stands for a team asked is chased alone, with the team's name", () => {
+  const item = judged({ reviewDecision: null, latestOpinionatedReviews: { nodes: [] } },
+    { requested: ["john-doe", "jane"], teamsOf: { "john-doe": ["Backend"], jane: ["Backend", "Mobile"] } });
+  assert.deepEqual(status(item), { text: "Waiting on", gate: 2, people: ["john-doe", "jane"] });
+  assert.equal(item.gates[2].tip, "No approval required\nChase john-doe (Backend) and jane (Backend and Mobile) for a "
+    + "review");
+});
+
 test("a review asked with no approval required still waits, and says so", () => {
   const item = judged({ reviewDecision: null, latestOpinionatedReviews: { nodes: [] },
     reviewRequests: { nodes: [{ requestedReviewer: { login: "jane" } }] } });

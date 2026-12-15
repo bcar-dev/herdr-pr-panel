@@ -33,11 +33,17 @@ type Pull = {
   behind: number | null; site?: "github" | "gitlab"; approvalsLeft: number | null;
   /** Whom the approvals left wait on, from GitLab's approval rules, by group or person. GitHub has none */
   approvers?: string[];
+  /** The teams asked that each person asked is in, by the person's name in requested */
+  teamsOf?: Record<string, string[]>;
   /** The head commit the panel read, which a merge must still find, and whether the user may merge */
   headSha: string | null; canMerge: boolean;
   /** GitHub's merge method for the user on this repository, as MERGE, SQUASH or REBASE. Null on GitLab */
   mergeMethod: string | null;
 };
+/** The members of GitHub teams by login in lower case, by "org/slug", and when they were read together */
+type TeamCache = { at: number; members: Readonly<Record<string, string[]>> };
+/** A person or a team asked for a review: a person with their login in lower case, a team with its "org/slug" */
+type Asked = { name: string; login?: string; team?: string };
 type Gate = { kind: string; tone: string; icon: string; text: string; tip: string; action: string | null; url?: string;
   people?: string[] };
 type Judged = { pull: Pull; gates: Gate[]; state: string; section: string; lit: number };
@@ -55,7 +61,7 @@ type Settings = { search: string; fixPrompt: string; pipelinePrompt: string; age
 /** How a card's part is drawn, with the work under way on the branch, its key, and whether a click acts */
 type Drawing = { work: string | null; key: string; interactive: boolean };
 /**
- * A look of a gate's square in the legend. It has a tone, the work under way on the branch, and for a review whether
- * anyone is left to chase
+ * A look of a gate's square in the legend. It has a tone, the work under way on the branch, and for a review that waits
+ * what the card's status says, before its words are filled in
  */
-type Look = { tone: string; name: string; work?: string; people?: boolean };
+type Look = { tone: string; name: string; work?: string; line?: string };

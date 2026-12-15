@@ -1,10 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  PULLS_QUERY, behindQuery, failedGithubJobs, passedRunsPath, readBehind, readPull, runLengths,
+  PULLS_QUERY, askedOf, behindQuery, failedGithubJobs, passedRunsPath, readBehind, readPull, readTeams, runLengths,
+  teamsQuery, teamsToRead, withTeams,
 } from "../../mods/pr-panel/lib/github.js";
 import { Site, Tone } from "../../mods/pr-panel/lib/model.js";
-import { HEAD_SHA, PULL_URL, check, checkRun, githubNode, githubPull, withChecks } from "../fixtures/pulls.js";
+import {
+  HEAD_SHA, PULL_URL, askedPerson, askedTeam, check, checkRun, githubNode, githubPull, withChecks,
+} from "../fixtures/pulls.js";
 
 const RUN = "https://github.com/example/storefront/actions/runs/9";
 
@@ -91,6 +94,50 @@ test("a reviewer asked is named by their name, else their login, and a team by i
     { requestedReviewer: null },
   ] } });
   assert.deepEqual(pull.requested, ["Jane Doe", "max", "mobile-team"]);
+  assert.ok(PULLS_QUERY.includes("combinedSlug"));
+});
+
+/**
+ * Whom a pull request asks, from these review requests
+ * @param {unknown[]} nodes
+ */
+const askedIn = (nodes) => askedOf(githubNode({ reviewRequests: { nodes } }));
+
+test("a person asked keeps their login in lower case and a team its org/slug, to tell who is in which team", () => {
+  assert.deepEqual(askedIn([askedPerson("John-Doe"), askedTeam("Backend")]),
+    [{ name: "John-Doe", login: "john-doe" }, { name: "Backend", team: "example/backend" }]);
+});
+
+test("only the teams asked beside a person are read, each once, by one alias per team", () => {
+  const both = askedIn([askedPerson("john"), askedTeam("Backend"), askedTeam("Mobile")]);
+  const again = askedIn([askedTeam("Backend"), askedPerson("jane")]);
+  assert.deepEqual(teamsToRead([both, again, askedIn([askedTeam("Design")]), []]),
+    ["example/backend", "example/mobile"]);
+  assert.equal(teamsQuery([]), null);
+  const query = teamsQuery(["example/backend", "example/mobile"]);
+  assert.match(query, /^\{ t0: organization\(login: "example"\) \{ team\(slug: "backend"\) \{ members\(first: 100\)/);
+  assert.match(query, /\nt1: organization\(login: "example"\) \{ team\(slug: "mobile"\)/);
+});
+
+test("a team's members read by login in lower case, and a team GitHub did not answer for is left out", () => {
+  const answer = { data: { t0: { team: { members: { nodes: [{ login: "John-Doe" }, { login: "jane" }] } } },
+    t1: { team: null } } };
+  assert.deepEqual(readTeams(["example/backend", "example/gone", "example/third"], answer),
+    { "example/backend": ["john-doe", "jane"] });
+  assert.deepEqual(readTeams(["example/backend"], null), {});
+});
+
+test("a person asked beside a team they are in stands for it, and keeps its name", () => {
+  const nodes = [askedTeam("Backend"), askedPerson("john-doe"), askedTeam("Mobile"), askedPerson("jane", "Jane Doe"),
+    askedPerson("max")];
+  const pull = githubPull({ reviewRequests: { nodes } });
+  const asked = askedIn(nodes);
+  const folded = withTeams(pull, asked, { "example/backend": ["john-doe", "jane"], "example/mobile": ["jane"] });
+  assert.deepEqual(folded.requested, ["john-doe", "Jane Doe", "max"]);
+  assert.deepEqual(folded.teamsOf, { "john-doe": ["Backend"], "Jane Doe": ["Backend", "Mobile"] });
+  assert.equal(withTeams(pull, asked, { "example/backend": ["someone"] }), pull,
+    "nobody asked is in the team: the team stays to chase");
+  assert.equal(withTeams(pull, asked, {}), pull, "the members unknown: both stay");
 });
 
 test("a review whose author left keeps its verdict, by someone", () => {

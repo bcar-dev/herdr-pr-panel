@@ -32,7 +32,9 @@ test("the Waiting tooltip says what is left, then whom to chase as an English li
   const { pulls, durations } = samples(NOW);
   const tips = pulls.map((pull) => judge(pull, durations, NOW).gates[2]).filter((gate) => gate.text === "Waiting")
     .map((gate) => gate.tip.split("\n"));
-  for (const [left] of tips) assert.match(left, /^(\d+ approvals? left|Approval required|No approval required)$/);
+  for (const [left] of tips) {
+    assert.match(left, /^(\d+ approvals? left( from \w+)?|Approval required|No approval required)$/);
+  }
   const five = /^Chase [^,]+, [^,]+, [^,]+, [^,]+ and [^,]+ for a review$/;
   assert.ok(tips.some(([, ask]) => five.test(ask)), "five names");
   assert.ok(tips.some(([, ask]) => /^Chase [^,]+ and [^,]+ for a review$/.test(ask)), "two names");
@@ -49,6 +51,8 @@ test("each card's status says what blocks it, in the most urgent blocking gate's
   assert.deepEqual(said["Waiting for approval: two reviewers"], { text: "Waiting on", gate: 2,
     people: ["Erika M", "Max M"] });
   assert.equal(said["Waiting for approval: no reviewer asked yet"].text, "No reviewer yet");
+  assert.deepEqual(said["Waiting for approval: a group's rule, nobody of it asked"],
+    { text: "Needs platform", gate: 2 });
   assert.deepEqual(said["Ready to merge: GitHub checks"], { text: "Ready to merge", gate: -1 });
   assert.equal(said["Draft: dimmed until ready"].text, "Draft");
   assert.equal(said["Everything at once: conflict, failed checks, changes, open threads"].text, "Conflicts with dev");

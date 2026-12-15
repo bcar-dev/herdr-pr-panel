@@ -11,7 +11,8 @@ import {
 } from "../mods/pr-panel/store.js";
 import { clock } from "./fixtures/context.js";
 import {
-  MERGE_URL, NOW, PULL_URL, check, githubNode, githubPull, gitlabPull, mergeRequestNode,
+  MERGE_URL, NOW, PULL_URL, askedPerson, askedTeam, check, githubNode, githubPull, gitlabPull, mergeRequestNode,
+  teamMembers,
 } from "./fixtures/pulls.js";
 import { failed, json, shell } from "./fixtures/shell.js";
 import { StoreKey, layoutWith, storeRead } from "./fixtures/store.js";
@@ -44,12 +45,14 @@ function tick(ticks) {
 
 /**
  * Answers for both sites: GitHub's search finds these nodes and GitLab these merge requests. A site given an answer
- * of its own, such as an Error for a tool not installed, answers that
- * @param {{ github?: unknown, gitlab?: unknown }} sites
+ * of its own, such as an Error for a tool not installed, answers that. `more` answers other command lines first, such
+ * as GitHub's later queries, which otherwise answer nothing
+ * @param {{ github?: unknown, gitlab?: unknown, more?: Record<string, unknown> }} sites
  */
-function sites({ github = [githubNode()], gitlab = [mergeRequestNode()] }) {
+function sites({ github = [githubNode()], gitlab = [mergeRequestNode()], more = {} }) {
   return shell({
     [SEARCH]: Array.isArray(github) ? json({ data: { viewer: { login: "joe" }, search: { nodes: github } } }) : github,
+    ...more,
     "gh api graphql": json({ data: {} }),
     [ASSIGNED]: Array.isArray(gitlab) ? json({ data: { currentUser: { username: "joe.lab",
       assignedMergeRequests: { nodes: gitlab } } } }) : gitlab,
@@ -221,13 +224,27 @@ test("a site whose tool is not installed is left out, unless neither is installe
   assert.equal(data()?.error, "Install the GitHub CLI (gh), then run gh auth login");
 });
 
+test("a refresh keeps the members of the teams it read, and reads them from there next time", async () => {
+  const both = githubNode({ reviewRequests: { nodes: [askedTeam("Backend"), askedPerson("john")] } });
+  const read = { at: NOW, members: { "example/backend": ["john"] } };
+  setShared(StoreKey.TEAMS, { "example/backend": { members: ["jane"], at: NOW } });
+  stub.exec = sites({ github: [both], gitlab: [], more: { "gh api graphql -f query={ t": json(teamMembers("john")) } });
+  await refresh(true);
+  assert.deepEqual(shared(StoreKey.TEAMS), read, "a cache stored in another shape is read again");
+  stub.exec = sites({ github: [both], gitlab: [] });
+  await refresh(true);
+  assert.deepEqual([shared(StoreKey.TEAMS), data()?.pulls[0].requested], [read, ["john"]], "from the cache");
+  stub.exec = sites({ github: failed("HTTP 502"), gitlab: [] });
+  await refresh(true);
+  assert.deepEqual(shared(StoreKey.TEAMS), read, "a failed search keeps the cache");
+});
+
 test("a refresh learns how long the running workflows take", async () => {
-  stub.exec = shell({ ...Object.fromEntries([[SEARCH, json({ data: { search: { nodes: [githubNode({ commits: { nodes:
-    [{ commit: { statusCheckRollup: { state: "PENDING", contexts: { nodes: [{ __typename: "CheckRun", name: "unit",
-      status: "IN_PROGRESS", startedAt: "2026-12-11T11:58:00Z", checkSuite: { workflowRun: { databaseId: 9,
-        workflow: { databaseId: 7 } } } }] } } } }] } })] } } })]]),
-  "gh api graphql": json({}), "gh api repos/": json({ workflow_runs: [{ run_started_at: "2026-12-11T09:00:00Z",
-    updated_at: "2026-12-11T09:06:00Z" }] }), glab: failed("off") });
+  const running = githubNode({ commits: { nodes: [{ commit: { statusCheckRollup: { state: "PENDING", contexts: {
+    nodes: [{ __typename: "CheckRun", name: "unit", status: "IN_PROGRESS", startedAt: "2026-12-11T11:58:00Z",
+      checkSuite: { workflowRun: { databaseId: 9, workflow: { databaseId: 7 } } } }] } } } }] } });
+  stub.exec = sites({ github: [running], gitlab: failed("off"), more: { "gh api repos/": json({ workflow_runs: [
+    { run_started_at: "2026-12-11T09:00:00Z", updated_at: "2026-12-11T09:06:00Z" }] }) } });
   await refresh();
   assert.deepEqual(durations(), { 7: 6 * 60_000 });
 });

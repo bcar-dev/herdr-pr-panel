@@ -1,3 +1,4 @@
+import { batchAnswers, batchQuery } from "./graphql.js";
 import { Site, Tone, Verdict } from "./model.js";
 import { runPage } from "./links.js";
 
@@ -11,7 +12,9 @@ export const PULLS_QUERY = `query($q: String!) {
       headRepository { nameWithOwner }
       baseRefName headRefName mergeable mergeStateStatus reviewDecision
       baseRef { branchProtectionRule { requiredApprovingReviewCount } }
-      reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login name } ... on Team { name } } } }
+      reviewRequests(first: 10) { nodes { requestedReviewer {
+        ... on User { login name } ... on Team { name combinedSlug }
+      } } }
       latestOpinionatedReviews(first: 10) { nodes { author { login } state } }
       reviewThreads(first: 100) { totalCount nodes { isResolved comments(first: 1) { nodes { url } } } }
       commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes {
@@ -33,6 +36,10 @@ const MERGING_PERMISSIONS = Object.freeze(["ADMIN", "MAINTAIN", "WRITE"]);
 const UNKNOWN_REVIEWER = "someone";
 /** The prefix of each pull request's alias in the behind query, as in p0 and p1 */
 const BEHIND_ALIAS = "p";
+/** The prefix of each team's alias in the teams query, as in t0 and t1 */
+const TEAM_ALIAS = "t";
+/** The members read of each team. A person past them is not found in the team, and both stay to chase */
+const TEAM_MEMBERS = 100;
 
 /**
  * GitHub's check conclusions and commit states, as gate tones
@@ -52,12 +59,10 @@ const CHECK_TONES = Object.freeze({
  * @param {Pull[]} pulls
  */
 export function behindQuery(pulls) {
-  const parts = pulls.flatMap((pull, nth) => (pull.fork ? [] : [
-    `${BEHIND_ALIAS}${nth}: repository(owner: ${JSON.stringify(pull.owner)}, name: ${JSON.stringify(pull.repo)}) {`
+  return batchQuery(BEHIND_ALIAS, pulls.map((pull) => (pull.fork ? null
+    : `repository(owner: ${JSON.stringify(pull.owner)}, name: ${JSON.stringify(pull.repo)}) {`
     + ` ref(qualifiedName: ${JSON.stringify(`refs/heads/${pull.base}`)}) {`
-    + ` compare(headRef: ${JSON.stringify(`refs/heads/${pull.head}`)}) { behindBy } } }`,
-  ]));
-  return parts.length ? `{ ${parts.join("\n")} }` : null;
+    + ` compare(headRef: ${JSON.stringify(`refs/heads/${pull.head}`)}) { behindBy } } }`)));
 }
 
 /**
@@ -68,8 +73,9 @@ export function behindQuery(pulls) {
 export function readBehind(pulls, answer) {
   /** @type {Record<string, number>} */
   const behind = {};
+  const answers = batchAnswers(answer, BEHIND_ALIAS, pulls.length);
   pulls.forEach((pull, nth) => {
-    const count = answer?.data?.[`${BEHIND_ALIAS}${nth}`]?.ref?.compare?.behindBy;
+    const count = answers[nth]?.ref?.compare?.behindBy;
     if (typeof count === "number") behind[pull.url] = count;
   });
   return behind;
@@ -98,14 +104,87 @@ function readCheck(context) {
 }
 
 /**
- * The reviewer a review is asked of. A person is named by their name when they gave one, else by their login, and a
- * team by its name
+ * The reviewer a review is asked of. A person is named by their name when they gave one, else by their login, which is
+ * kept in lower case to find them in a team. A team is named by its name, with its "org/slug" to read its members by
  * @param {any} request
- * @return {string | undefined}
+ * @return {Asked[]}
  */
-function reviewerName(request) {
+function readAsked(request) {
   const reviewer = request.requestedReviewer;
-  return reviewer?.login ? reviewer.name || reviewer.login : reviewer?.name;
+  if (reviewer?.login) return [{ name: reviewer.name || reviewer.login, login: reviewer.login.toLowerCase() }];
+  if (reviewer?.name) return [{ name: reviewer.name, team: reviewer.combinedSlug }];
+  return [];
+}
+
+/**
+ * Whom a pull request asks a review of, from the answer to PULLS_QUERY
+ * @param {any} node
+ * @return {Asked[]}
+ */
+export function askedOf(node) {
+  return (node.reviewRequests?.nodes ?? []).flatMap(readAsked);
+}
+
+/**
+ * The teams to read the members of: the ones asked beside a person, who may be in them. Each "org/slug" once
+ * @param {Asked[][]} asked whom each pull request asks
+ */
+export function teamsToRead(asked) {
+  return [...new Set(asked.flatMap((ones) => (ones.some((one) => one.login)
+    ? ones.flatMap((one) => (one.team ? [one.team] : [])) : [])))];
+}
+
+/**
+ * The GraphQL query for the members of each team, with one alias per team. Null with no team
+ * @param {string[]} teams each by its "org/slug"
+ */
+export function teamsQuery(teams) {
+  return batchQuery(TEAM_ALIAS, teams.map((team) => {
+    const [org, slug] = team.split("/");
+    return `organization(login: ${JSON.stringify(org)}) {`
+      + ` team(slug: ${JSON.stringify(slug)}) { members(first: ${TEAM_MEMBERS}) { nodes { login } } } }`;
+  }));
+}
+
+/**
+ * @param {string[]} teams each by its "org/slug"
+ * @param {any} answer GitHub's answer to teamsQuery
+ * @return {Record<string, string[]>} each team's members by login in lower case, by "org/slug". A team GitHub did not
+ *   answer for is left out
+ */
+export function readTeams(teams, answer) {
+  /** @type {Record<string, string[]>} */
+  const members = {};
+  const answers = batchAnswers(answer, TEAM_ALIAS, teams.length);
+  teams.forEach((team, nth) => {
+    const nodes = answers[nth]?.team?.members?.nodes;
+    if (Array.isArray(nodes)) {
+      members[team] = nodes.map((/** @type {any} */ member) => String(member?.login).toLowerCase());
+    }
+  });
+  return members;
+}
+
+/**
+ * A pull request that asks a team and someone in it waits on that person: a member's review counts for the team. The
+ * team leaves whom to chase, and the person keeps the team's name, for the chase line to say why
+ * @param {Pull} pull
+ * @param {Asked[]} asked whom it asks
+ * @param {Readonly<Record<string, string[]>>} members each team's members by login in lower case, by "org/slug"
+ * @return {Pull}
+ */
+export function withTeams(pull, asked, members) {
+  /** @type {Record<string, string[]>} */
+  const teamsOf = {};
+  const covered = new Set();
+  for (const { name, login } of asked) {
+    if (!login) continue;
+    const theirs = asked.filter((one) => one.team && members[one.team]?.includes(login));
+    for (const team of theirs) covered.add(team);
+    if (theirs.length) teamsOf[name] = theirs.map((team) => team.name);
+  }
+  if (!covered.size) return pull;
+  return { ...pull, requested: asked.filter((one) => !covered.has(one)).map((one) => one.name), teamsOf };
 }
 
 /**
@@ -149,7 +228,7 @@ export function readPull(node) {
     mergeState: node.mergeStateStatus,
     reviewDecision: node.reviewDecision ?? null,
     reviews,
-    requested: (node.reviewRequests?.nodes ?? []).map(reviewerName).filter(Boolean),
+    requested: askedOf(node).map((one) => one.name),
     threads: { total: threads.length, open: open.length },
     firstThread: open[0]?.comments?.nodes?.[0]?.url ?? null,
     rollup: rollup?.state ?? null,

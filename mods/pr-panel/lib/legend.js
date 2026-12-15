@@ -1,11 +1,12 @@
-import { judge } from "./gates.js";
+import { judge, waitingLine } from "./gates.js";
 import { GateKind, State, Tone, Work } from "./model.js";
 import { samples } from "./samples.js";
+import { StatusWords } from "./words.js";
 
 /**
  * Each gate's looks in the legend, in order. A look has a tone, the work under way on the branch in `work`, and for a
- * review whether anyone is left to chase in `people`. The legend draws each look from a sample card that has it, with
- * the cards' own drawing
+ * review that waits what the card's status says in `line`, before its words are filled in. The legend draws each look
+ * from a sample card that has it, with the cards' own drawing
  * @type {{ label: string, kind: string, looks: Look[] }[]}
  */
 export const LEGEND = [
@@ -27,8 +28,9 @@ export const LEGEND = [
   { label: "Reviews", kind: GateKind.REVIEWS, looks: [
     { tone: Tone.NONE, name: "None asked" },
     { tone: Tone.OK, name: "Approved" },
-    { tone: Tone.WAITING, people: true, name: "Waiting" },
-    { tone: Tone.WAITING, people: false, name: "No reviewer" },
+    { tone: Tone.WAITING, line: StatusWords.WAITING_ON, name: "Waiting" },
+    { tone: Tone.WAITING, line: StatusWords.NEEDS, name: "Needs a group" },
+    { tone: Tone.WAITING, line: StatusWords.NO_REVIEWER, name: "No reviewer" },
     { tone: Tone.CHANGES, name: "Changes" },
   ] },
   { label: "Threads", kind: GateKind.THREADS, looks: [
@@ -63,7 +65,7 @@ export function findLook(judged, work, kind, look) {
     const index = item.gates.findIndex((gate) => gate.kind === kind);
     const gate = item.gates[index];
     const same = gate?.tone === look.tone && work[item.pull.url] === look.work
-      && (look.people === undefined || Boolean(gate.people?.length) === look.people);
+      && (look.line === undefined || waitingLine(item.pull, gate) === look.line);
     return same ? [{ item, index }] : [];
   });
   return matches.find((match) => match.item.lit === match.index) ?? matches[0] ?? null;

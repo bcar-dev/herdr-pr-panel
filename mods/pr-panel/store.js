@@ -3,7 +3,7 @@ import { FAST_REFRESH_MS, GH_TIMEOUT_MS, REFRESH_MS, SLOT, TICK_MS } from "./con
 import { judge, turnedReady } from "./lib/gates.js";
 import { Site, State, Tone } from "./lib/model.js";
 import { findNode, parseSettings } from "./lib/settings.js";
-import { learnDurations, readGithub, readGitlab, settle } from "./sources.js";
+import { NO_TEAMS, learnDurations, readGithub, readGitlab, settle } from "./sources.js";
 
 /**
  * The keys of what the button and the panel share in Herdr's shared state. Whichever copy is running keeps it up to
@@ -14,6 +14,8 @@ const Key = Object.freeze({
   DATA: "pr-panel/data",
   /** Each workflow's median length and when it was learned, by workflow id */
   DURATIONS: "pr-panel/durations",
+  /** The members of the GitHub teams asked beside a person, by "org/slug", and when they were read together */
+  TEAMS: "pr-panel/teams",
   /** The work under way on each pull request, by url: what it is, and when the copy doing it last renewed its mark */
   WORK: "pr-panel/busy",
   /** When a copy started reading, so the other does not read at the same time */
@@ -48,6 +50,12 @@ export function data() {
 /** @return {Record<string, { ms: number, at: number }>} */
 function lengthCache() {
   return /** @type {Record<string, { ms: number, at: number }>} */ (shared(Key.DURATIONS) ?? {});
+}
+
+/** @return {TeamCache} the teams read lately, or none when nothing is stored in this shape */
+function teamCache() {
+  const stored = /** @type {Partial<TeamCache> | null} */ (shared(Key.TEAMS));
+  return stored?.members && typeof stored.at === "number" ? /** @type {TeamCache} */ (stored) : NO_TEAMS;
 }
 
 /** @return {Record<string, number>} the median length of each workflow's last passed runs in ms, by workflow id */
@@ -154,7 +162,7 @@ function noteReady(pulls, seconds) {
 function readSites(settings, previous) {
   const off = Promise.resolve({ pulls: [], login: null, error: null, missing: true });
   return Promise.all([
-    settle(readGithub(settings), Site.GITHUB, previous),
+    settle(readGithub(settings, teamCache()), Site.GITHUB, previous),
     settings.gitlab ? settle(readGitlab(settings), Site.GITLAB, previous) : off,
   ]);
 }
@@ -185,6 +193,7 @@ export async function refresh(force = false) {
     const [github, gitlab] = await readSites(settings, previous);
     const pulls = [...github.pulls, ...gitlab.pulls];
     setShared(Key.DURATIONS, await learnDurations(pulls, lengthCache(), settings));
+    if (github.teams) setShared(Key.TEAMS, github.teams);
     const error = errorOf([github, gitlab]);
     setShared(Key.DATA, { fetchedAt: Date.now(), login: github.login ?? previous?.login ?? null,
       gitlabLogin: gitlab.login ?? previous?.gitlabLogin ?? null, pulls, error,

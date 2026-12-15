@@ -1,3 +1,4 @@
+import { isFresh } from "./cache.js";
 import { Tone } from "./model.js";
 
 /** How many passed runs a workflow's length is learned from */
@@ -60,7 +61,7 @@ export function workflowsToLearn(pulls, known, now, ttl) {
     for (const check of pull.checks) {
       if (check.tone !== Tone.RUNNING || !check.workflow) continue;
       const id = String(check.workflow);
-      if (known[id] && now - known[id].at < ttl) continue;
+      if (isFresh(known[id], now, ttl)) continue;
       wanted.set(id, pull.nameWithOwner);
     }
   }
