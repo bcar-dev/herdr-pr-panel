@@ -150,7 +150,7 @@ test("a GitHub reviewer is asked or taken off by login or team, with the work sh
   async () => {
     const seen = [];
     stub.exec = shell({ "gh pr edit": noting(ok(), seen) });
-    await changeReviewer(githubPull(), { name: "Jane Doe", id: "jane" }, true);
+    assert.equal(await changeReviewer(githubPull(), { name: "Jane Doe", id: "jane" }, true), true);
     await changeReviewer(githubPull(), { name: "Backend", id: "example/backend" }, false);
     const edits = recorded.executed.filter(([, args]) => args[1] === "edit").map(([, args]) => args);
     assert.deepEqual(edits, [["pr", "edit", PULL_URL, "--add-reviewer", "jane"],
@@ -173,7 +173,7 @@ test("a GitLab reviewer is added or removed by username with glab, on the projec
 
 test("a reviewer change that fails says why, and leaves no work shown", async () => {
   stub.exec = shell({ "gh pr edit": failed("could not request reviewer: 'zoe' not found\nmore") });
-  await changeReviewer(githubPull(), { name: "zoe", id: "zoe" }, true);
+  assert.equal(await changeReviewer(githubPull(), { name: "zoe", id: "zoe" }, true), false);
   assert.deepEqual(recorded.notified, [{ title: "Could not change the reviewers of storefront#118",
     body: "could not request reviewer: 'zoe' not found", level: "error" }]);
   assert.deepEqual(work(), {});

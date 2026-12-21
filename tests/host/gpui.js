@@ -54,6 +54,8 @@ export const InputState = {
     const state = {
       options, text: options.value ?? "", focused: 0, released: false,
       value() { return state.text; },
+      /** @param {string} text */
+      set_value(text) { state.text = text; },
       /** @param {string} event @param {(event: unknown, context: unknown) => void} handler */
       on(event, handler) { (handlers[event] ??= []).push(handler); return true; },
       focus() { state.focused += 1; },

@@ -159,20 +159,23 @@ function reviewerCommand(pull, id, add) {
  * @param {Pull} pull
  * @param {Reviewer} reviewer
  * @param {boolean} add
+ * @return {Promise<boolean>} whether the site took the change
  */
 export async function changeReviewer(pull, reviewer, add) {
   setWork(pull.url, Work.REVIEWERS);
   const name = nameOf(pull);
+  let took = false;
   try {
     await runTool(reviewerCommand(pull, reviewer.id, add));
     const title = fill(add ? Notice.REVIEWER_ADDED : Notice.REVIEWER_REMOVED, { reviewer: reviewer.name, name });
     notify({ title, level: Level.SUCCESS, timeout: NOTICE_MS });
+    took = true;
   } catch (error) {
     notify({ title: fill(Notice.REVIEWERS_FAILED, { name }), body: messageOf(error), level: Level.ERROR });
-  } finally {
-    setWork(pull.url, null);
-    await refresh(true);
   }
+  setWork(pull.url, null);
+  await refresh(true);
+  return took;
 }
 
 /**

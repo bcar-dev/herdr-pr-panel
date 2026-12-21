@@ -12,7 +12,7 @@ export const GITLAB_QUERY = `{
       resolvableDiscussionsCount resolvedDiscussionsCount
       project { fullPath path }
       reviewers(first: 20) { nodes {
-        username name mergeRequestInteraction { reviewState applicableApprovalRules { approved } }
+        username name bot mergeRequestInteraction { reviewState applicableApprovalRules { approved } }
       } }
       approvalState { rules { approved type groups { nodes { name } } users { nodes { username name } } } }
       headPipeline { id status path startedAt createdAt }
@@ -87,12 +87,13 @@ export function workflowProject(workflow) {
 /**
  * The reviewers, each with whether they may approve one of the rules not approved yet
  * @param {any} node
- * @return {{ login: string, name: string, state: string, open: boolean }[]}
+ * @return {{ login: string, name: string, bot: boolean, state: string, open: boolean }[]}
  */
 function readReviewers(node) {
   return (node.reviewers?.nodes ?? []).map((/** @type {any} */ reviewer) => ({
     login: reviewer.username,
     name: reviewer.name || reviewer.username,
+    bot: Boolean(reviewer.bot),
     state: reviewer.mergeRequestInteraction?.reviewState ?? ReviewState.UNREVIEWED,
     open: (reviewer.mergeRequestInteraction?.applicableApprovalRules ?? [])
       .some((/** @type {any} */ rule) => !rule.approved),
@@ -203,7 +204,7 @@ export function readMergeRequest(node) {
     headSha: node.diffHeadSha ?? null,
     canMerge: Boolean(node.userPermissions?.canMerge),
     mergeMethod: null,
-    reviewers: reviewers.map((reviewer) => ({ name: reviewer.name, id: reviewer.login })),
+    reviewers: reviewers.map((reviewer) => ({ name: reviewer.name, id: reviewer.login, group: reviewer.bot })),
   };
 }
 
@@ -256,16 +257,18 @@ export function readPipelineDurations(answer, projects) {
  */
 export function gitlabCandidatesQuery(pull) {
   return `{ project(fullPath: ${JSON.stringify(pull.nameWithOwner)}) {`
-    + ` projectMembers(first: ${CANDIDATES}) { nodes { user { username name } } } } }`;
+    + ` projectMembers(first: ${CANDIDATES}) { nodes { user { username name bot } } } } }`;
 }
 
 /**
- * The members from the answer to gitlabCandidatesQuery
+ * The members from the answer to gitlabCandidatesQuery, a bot account as a group
  * @param {any} answer
  * @return {Reviewer[]}
  */
 export function readGitlabCandidates(answer) {
   return (answer?.data?.project?.projectMembers?.nodes ?? []).map((/** @type {any} */ member) => member?.user)
     .filter((/** @type {any} */ user) => user?.username)
-    .map((/** @type {any} */ user) => ({ name: user.name || user.username, id: user.username }));
+    .map((/** @type {any} */ user) => ({
+      name: user.name || user.username, id: user.username, group: Boolean(user.bot),
+    }));
 }

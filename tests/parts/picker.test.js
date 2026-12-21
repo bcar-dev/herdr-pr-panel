@@ -11,7 +11,7 @@ import { Panel } from "../../mods/pr-panel/parts/panel.js";
 import { Picker } from "../../mods/pr-panel/parts/picker.js";
 import { Phase } from "../../mods/pr-panel/parts/reload.js";
 import { clock, fakeContext } from "../fixtures/context.js";
-import { NOW, PULL_URL, askedPerson, githubPull } from "../fixtures/pulls.js";
+import { NOW, PULL_URL, askedPerson, askedTeam, githubPull } from "../fixtures/pulls.js";
 import { failed, json, ok, shell } from "../fixtures/shell.js";
 import { storeRead } from "../fixtures/store.js";
 import { THEME } from "../fixtures/theme.js";
@@ -88,6 +88,18 @@ test("a click on the reviews square opens the picker under it, with the keyboard
   assert.match(recorded.executed[0][1][3], /suggestedReviewers/);
 });
 
+test("the people come first by name, then a line, then the teams and bots by name", async () => {
+  stub.exec = shell({ [CANDIDATES]: json({ data: { repository: { assignableUsers: { nodes: [
+    { login: "zed", name: "" }, { login: "max", name: "Max M" }] } } } }) });
+  const asking = [askedTeam("Web"), askedPerson("jane", "Jane Doe"), askedTeam("Backend")];
+  const { draw } = picking({ ...ASKING_JANE, reviewRequests: { nodes: asking } });
+  fire(byId(draw(), SQUARE), "on_click", {}, context);
+  await context.settle();
+  const list = byId(draw(), fill(ElementId.PICKER_LIST, { key: KEY }));
+  assert.deepEqual(list.$children.map((/** @type {any} */ child) => texts(child)[0] ?? "line"),
+    ["Jane Doe", "Max M", "zed", "line", "Backend", "Web"]);
+});
+
 test("the status that waits on reviewers opens the picker too", () => {
   stub.exec = shell({ [CANDIDATES]: SUGGESTED });
   const { picker, draw } = picking();
@@ -110,33 +122,56 @@ test("the field narrows the rows by name or login, and shows nothing when nobody
   assert.deepEqual(rows(draw()), [["Jane Doe", "jane"]]);
 });
 
-test("a click on a row asks the reviewer, or takes the one asked off, and closes the picker", async () => {
+test("clicks ask and take off several reviewers, each shown at once, with the picker still open", async () => {
   stub.exec = shell({ [CANDIDATES]: SUGGESTED, "gh pr edit": ok() });
   const { picker, draw } = picking();
   fire(byId(draw(), SQUARE), "on_click", {}, context);
   await context.settle();
   assert.equal(last(styled(row(draw(), 1), "hover"), "bg"), THEME.hover);
   fire(row(draw(), 1), "on_click", {}, context);
-  assert.equal(picker.opened, null);
-  fire(byId(draw(), SQUARE), "on_click", {}, context);
-  fire(row(draw(), 0), "on_click", {}, context);
+  assert.equal(picker.isOpen(PULL_URL), true);
+  const added = draw();
+  assert.deepEqual(rows(added), [["Jane Doe", "jane"], ["Max M", "max"]]);
+  assert.deepEqual([ticked(row(added, 0)), ticked(row(added, 1))], [true, true]);
+  fire(row(added, 0), "on_click", {}, context);
+  const removed = draw();
+  assert.deepEqual(rows(removed), [["Jane Doe", "jane"], ["Max M", "max"]], "the rows stay in place");
+  assert.deepEqual([ticked(row(removed, 0)), ticked(row(removed, 1))], [false, true]);
   await context.settle();
   const edits = recorded.executed.filter(([, args]) => args[1] === "edit").map(([, args]) => args.slice(3));
   assert.deepEqual(edits, [["--add-reviewer", "max"], ["--remove-reviewer", "jane"]]);
+  picker.close(context);
+  fire(byId(draw(), SQUARE), "on_click", {}, context);
+  await context.settle();
   assert.equal(recorded.executed.filter(([, args]) => args[3]?.includes("suggestedReviewers")).length, 1,
     "whom to suggest is read once");
 });
 
-test("Enter asks the first reviewer the field offers, never takes one off", async () => {
+test("a reviewer the site refuses to ask is unticked again", async () => {
+  stub.exec = shell({ [CANDIDATES]: SUGGESTED, "gh pr edit": failed("HTTP 422") });
+  const { draw } = picking();
+  fire(byId(draw(), SQUARE), "on_click", {}, context);
+  await context.settle();
+  fire(row(draw(), 1), "on_click", {}, context);
+  assert.equal(ticked(row(draw(), 1)), true);
+  await context.settle();
+  assert.equal(ticked(row(draw(), 1)), false);
+});
+
+test("Enter asks the first reviewer the field offers and empties it, never takes one off", async () => {
   stub.exec = shell({ [CANDIDATES]: SUGGESTED, "gh pr edit": ok() });
   const { draw } = picking();
   fire(byId(draw(), SQUARE), "on_click", {}, context);
   await context.settle();
   const input = inputOf(draw());
+  input.type("ma", context);
+  input.submit(context);
+  assert.equal(input.value(), "");
+  assert.deepEqual(rows(draw()), [["Jane Doe", "jane"], ["Max M", "max"]]);
   input.submit(context);
   await context.settle();
   const edits = recorded.executed.filter(([, args]) => args[1] === "edit").map(([, args]) => args.slice(3));
-  assert.deepEqual(edits, [["--add-reviewer", "max"]]);
+  assert.deepEqual(edits, [["--add-reviewer", "max"]], "nobody is left to ask");
 });
 
 test("when whom to suggest cannot be read, the picker says so", async () => {
@@ -229,5 +264,6 @@ test("while the reviewers change, the reviews square shows the work and the stat
 
 test("a pull request stored before the picker existed has no reviewer to take off", () => {
   const pull = { ...githubPull(ASKING_JANE), reviewers: undefined };
-  assert.deepEqual(new Picker().rows({ pull, input: null, query: "", candidates: null, failed: false }), []);
+  const opened = { pull, input: null, query: "", candidates: null, failed: false, changed: new Map() };
+  assert.deepEqual(new Picker().rows(opened), []);
 });

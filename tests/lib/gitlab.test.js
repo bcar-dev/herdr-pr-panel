@@ -206,17 +206,21 @@ test("open threads come from GitLab's resolvable discussions, never under none",
     { total: 0, open: 0 });
 });
 
-test("the reviewers are kept by username, whom the picker can take off", () => {
-  const pull = gitlabPull({ reviewers: { nodes: [{ username: "erika", name: "Erika M" }, { username: "max" }] } });
-  assert.deepEqual(pull.reviewers, [{ name: "Erika M", id: "erika" }, { name: "max", id: "max" }]);
+test("the reviewers are kept by username, whom the picker can take off, a bot as a group", () => {
+  const pull = gitlabPull({ reviewers: { nodes: [{ username: "erika", name: "Erika M" }, { username: "max" },
+    { username: "group_1_bot_a", name: "Linear", bot: true }] } });
+  assert.deepEqual(pull.reviewers, [{ name: "Erika M", id: "erika", group: false },
+    { name: "max", id: "max", group: false }, { name: "Linear", id: "group_1_bot_a", group: true }]);
 });
 
-test("the picker's candidates are the project's members", () => {
+test("the picker's candidates are the project's members, a bot as a group", () => {
   assert.equal(gitlabCandidatesQuery(gitlabPull()), '{ project(fullPath: "example/catalog") {'
-    + " projectMembers(first: 100) { nodes { user { username name } } } } }");
+    + " projectMembers(first: 100) { nodes { user { username name bot } } } } }");
   const answer = { data: { project: { projectMembers: { nodes: [{ user: { username: "erika", name: "Erika M" } },
-    { user: { username: "max", name: "" } }, { user: null }] } } } };
-  assert.deepEqual(readGitlabCandidates(answer), [{ name: "Erika M", id: "erika" }, { name: "max", id: "max" }]);
+    { user: { username: "max", name: "" } }, { user: { username: "group_1_bot_a", name: "Linear", bot: true } },
+    { user: null }] } } } };
+  assert.deepEqual(readGitlabCandidates(answer), [{ name: "Erika M", id: "erika", group: false },
+    { name: "max", id: "max", group: false }, { name: "Linear", id: "group_1_bot_a", group: true }]);
   assert.deepEqual(readGitlabCandidates(null), []);
 });
 

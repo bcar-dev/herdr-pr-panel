@@ -196,7 +196,7 @@ export class Cards {
         .hover((style) => style.border_color(color ?? theme.input))
         .on_click(this.act(item, gate)))
       .child(mark)
-      .when(Boolean(this.picker) && action === Action.REVIEWERS, (element) => element
+      .when(Boolean(this.picker) && interactive && gate.action === Action.REVIEWERS, (element) => element
         .child(this.picker.anchor(theme, item.pull, key)));
     const tip = working ? workWords(/** @type {string} */ (work), item.pull).tip : gate.tip;
     return this.hints.on(theme, square, id, tip);

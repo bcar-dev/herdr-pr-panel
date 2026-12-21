@@ -139,7 +139,7 @@ test("the picker's candidates are asked of the pull request's site", async () =>
       { user: { username: "erika", name: "Erika M" } }] } } } }),
   });
   assert.deepEqual(await readCandidates(githubPull(), SETTINGS), [{ name: "Jane Doe", id: "jane" }]);
-  assert.deepEqual(await readCandidates(gitlabPull(), SETTINGS), [{ name: "Erika M", id: "erika" }]);
+  assert.deepEqual(await readCandidates(gitlabPull(), SETTINGS), [{ name: "Erika M", id: "erika", group: false }]);
   stub.exec = shell({});
   await assert.rejects(readCandidates(githubPull(), SETTINGS));
 });

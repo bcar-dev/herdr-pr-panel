@@ -162,8 +162,8 @@ test("the open threads are counted", () => {
 test("the reviewers asked are kept with the id GitHub takes: a person's login, a team's org/slug", () => {
   const pull = githubPull({ reviewRequests: { nodes: [askedPerson("Jane", "Jane Doe"), askedPerson("max"),
     askedTeam("Backend")] } });
-  assert.deepEqual(pull.reviewers, [{ name: "Jane Doe", id: "jane" }, { name: "max", id: "max" },
-    { name: "Backend", id: "example/backend" }]);
+  assert.deepEqual(pull.reviewers, [{ name: "Jane Doe", id: "jane", group: false },
+    { name: "max", id: "max", group: false }, { name: "Backend", id: "example/backend", group: true }]);
 });
 
 test("the picker's candidates are the people GitHub suggests, then the assignable ones, each once", () => {

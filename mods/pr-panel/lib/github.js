@@ -233,7 +233,7 @@ export function readPull(node) {
     reviewDecision: node.reviewDecision ?? null,
     reviews,
     requested: asked.map((one) => one.name),
-    reviewers: asked.map((one) => ({ name: one.name, id: one.login ?? one.team })),
+    reviewers: asked.map((one) => ({ name: one.name, id: one.login ?? one.team, group: Boolean(one.team) })),
     threads: { total: threads.length, open: open.length },
     rollup: rollup?.state ?? null,
     checks: (rollup?.contexts?.nodes ?? []).map(readCheck),

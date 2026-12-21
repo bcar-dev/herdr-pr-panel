@@ -33,12 +33,14 @@ const REOPEN_MS = 400;
 
 /**
  * @typedef {{ reviewer: Reviewer, add: boolean }} Row a reviewer to ask, or to take off when `add` is false
- * @typedef {{ pull: Pull, input: any, query: string, candidates: Reviewer[] | null, failed: boolean }} Opened
+ * @typedef {{ pull: Pull, input: any, query: string, candidates: Reviewer[] | null, failed: boolean,
+ *   changed: Map<string, Row> }} Opened `changed` holds the choices made since it opened, by login in lower case, shown
+ *   before the site's list of reviewers catches up with them
  */
 
 /**
  * The reviewers' picker of one card, open under its reviews square. It lists the reviewers asked, whom a click takes
- * off, then whom the site suggests, whom a click asks. A choice closes it
+ * off, then whom the site suggests, whom a click asks. It stays open for more choices
  */
 export class Picker {
   /** @type {Opened | null} */
@@ -75,7 +77,9 @@ export class Picker {
     this.release();
     const input = InputState.new({ placeholder: PickerWords.SEARCH });
     /** @type {Opened} */
-    const opened = { pull, input, query: "", candidates: this.known.get(pull.url) ?? null, failed: false };
+    const opened = {
+      pull, input, query: "", candidates: this.known.get(pull.url) ?? null, failed: false, changed: new Map(),
+    };
     this.opened = opened;
     input.on(InputEvent.CHANGE, (/** @type {unknown} */ _event, /** @type {Context} */ changed) => {
       opened.query = input.value();
@@ -83,7 +87,10 @@ export class Picker {
     });
     input.on(InputEvent.SUBMIT, (/** @type {unknown} */ _event, /** @type {Context} */ submitted) => {
       const first = this.rows(opened).find((row) => row.add);
-      if (first) this.choose(first, submitted);
+      if (!first) return;
+      input.set_value("");
+      opened.query = "";
+      this.choose(first, submitted);
     });
     input.focus();
     context.timer.after(FOCUS_AGAIN_MS, () => { if (this.opened === opened) input.focus(); });
@@ -122,35 +129,57 @@ export class Picker {
   }
 
   /**
-   * Asks the row's reviewer for a review, or takes them off, and closes the picker
+   * Asks the row's reviewer for a review, or takes them off, and shows it at once. A change the site refuses is undone
    * @param {Row} row
    * @param {Context} context
    * @private
    */
   choose(row, context) {
-    const { pull } = this.opened;
-    this.close(context);
-    context.spawn(async () => { await changeReviewer(pull, row.reviewer, row.add); });
+    const opened = this.opened;
+    const id = row.reviewer.id.toLowerCase();
+    opened.changed.set(id, row);
+    context.notify();
+    context.spawn(async (/** @type {Context} */ later) => {
+      if (await changeReviewer(opened.pull, row.reviewer, row.add)) return;
+      if (opened.changed.get(id) === row) opened.changed.delete(id);
+      later.notify();
+    });
   }
 
   /**
-   * The picker's rows for what the field holds: the reviewers asked, then whom the site suggests, both narrowed to the
-   * names and logins that hold the text
+   * The reviewers asked, with the choices made since the picker opened
+   * @param {Opened} opened
+   * @return {Reviewer[]}
+   */
+  asked(opened) {
+    const asked = new Map((opened.pull.reviewers ?? []).map((reviewer) => [reviewer.id.toLowerCase(), reviewer]));
+    for (const [id, { reviewer, add }] of opened.changed) {
+      if (add) asked.set(id, reviewer);
+      else asked.delete(id);
+    }
+    return [...asked.values()];
+  }
+
+  /**
+   * The picker's rows for what the field holds: the reviewers asked and whom the site suggests, narrowed to the names
+   * and logins that hold the text. The people come first, then the teams and bots, each by name
    * @param {Opened} opened
    * @return {Row[]}
    */
   rows(opened) {
     const query = opened.query.trim().toLowerCase();
-    const asked = opened.pull.reviewers ?? [];
+    const asked = this.asked(opened);
     const candidates = opened.candidates ?? [];
     const taken = new Set(asked.map((reviewer) => reviewer.id.toLowerCase()));
     const matches = (/** @type {Reviewer} */ reviewer) => reviewer.name.toLowerCase().includes(query)
       || reviewer.id.toLowerCase().includes(query);
     return [
-      ...asked.filter(matches).map((reviewer) => ({ reviewer, add: false })),
-      ...candidates.filter((reviewer) => !taken.has(reviewer.id.toLowerCase()) && matches(reviewer))
+      ...asked.map((reviewer) => ({ reviewer, add: false })),
+      ...candidates.filter((reviewer) => !taken.has(reviewer.id.toLowerCase()))
         .map((reviewer) => ({ reviewer, add: true })),
-    ];
+    ].filter((row) => matches(row.reviewer))
+      .sort((one, other) => Number(Boolean(one.reviewer.group)) - Number(Boolean(other.reviewer.group))
+        || one.reviewer.name.localeCompare(other.reviewer.name));
   }
 
   /**
@@ -179,6 +208,9 @@ export class Picker {
   view(theme, opened, key) {
     const rows = this.rows(opened);
     const note = this.note(opened, rows);
+    const drawn = rows.map((row, nth) => this.row(theme, row, fill(ElementId.PICKER_ROW, { key, nth: String(nth) })));
+    const groups = rows.findIndex((row) => row.reviewer.group);
+    if (groups > 0) drawn.splice(groups, 0, div().h(1).flex_none().m(Space.XS).bg(theme.border));
     return v_flex()
       .id(fill(ElementId.PICKER, { key }))
       .w(Look.WIDTH)
@@ -207,7 +239,7 @@ export class Picker {
         .id(fill(ElementId.PICKER_LIST, { key }))
         .max_h(Look.LIST_HEIGHT)
         .overflow_y_scroll()
-        .children(rows.map((row, nth) => this.row(theme, row, fill(ElementId.PICKER_ROW, { key, nth: String(nth) }))))
+        .children(drawn)
         .when(Boolean(note), (element) => element.child(div()
           .px(Space.S)
           .py(Space.XS)
@@ -250,8 +282,8 @@ export class Picker {
       .on_click((/** @type {unknown} */ _event, /** @type {Context} */ context) => this.choose(row, context))
       .child(div().size(Size.GATE_ICON).flex_none().when(!row.add, (element) => element
         .child(glyph(Icon.CHECK, Size.GATE_ICON, theme.accent))))
-      .child(div().min_w_0().truncate().child(reviewer.name))
+      .child(div().flex_none().child(reviewer.name))
       .when(reviewer.id !== reviewer.name, (element) => element
-        .child(div().flex_none().text_color(theme.dim).child(reviewer.id)));
+        .child(div().flex_1().min_w_0().truncate().text_color(theme.dim).child(reviewer.id)));
   }
 }

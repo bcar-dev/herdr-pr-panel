@@ -41,12 +41,14 @@ The merge is the one the site's own button would make:
 ## Reviewers
 
 A click on a card's reviews square, or on its status when a review waits, opens a picker under the square. It lists
-the reviewers asked, with a check, then whom the site suggests:
+the reviewers asked, with a check, and whom the site suggests: the people by name, then under a line the teams and bot
+accounts by name. The site suggests:
 - GitHub: the people it suggests for the pull request, then the people the repository can assign
 - GitLab: the project's members
 
 Typing in its field narrows the list by name or login. A click on a reviewer asked takes them off, a click on anyone
-else asks them, and Enter asks the first one offered. Each choice closes the picker. Escape or a click outside closes it too.
+else asks them, and Enter asks the first one offered and empties the field. The picker stays open to choose several
+reviewers, and shows each choice at once. Escape or a click outside closes it.
 
 The squares only act: rebase, start an agent or pick reviewers. A square with nothing to do takes no click, and none
 opens a page. The card's title line opens the pull/merge request.

@@ -42,8 +42,11 @@ type Pull = {
   /** The reviewers asked, whom the reviewers' picker can take off. A list stored before the picker has none */
   reviewers?: Reviewer[];
 };
-/** A person or a team that can review, with the id the site takes: a login, a username or a team's "org/slug" */
-type Reviewer = { name: string; id: string };
+/**
+ * A person or a team that can review, with the id the site takes: a login, a username or a team's "org/slug". `group`
+ * marks a team or a bot account, which the picker lists after the people
+ */
+type Reviewer = { name: string; id: string; group?: boolean };
 /** The members of GitHub teams by login in lower case, by "org/slug", and when they were read together */
 type TeamCache = { at: number; members: Readonly<Record<string, string[]>> };
 /** A person or a team asked for a review: a person with their login in lower case, a team with its "org/slug" */
