@@ -65,6 +65,22 @@ function rows(drawn) {
   return list.$children.filter((/** @type {any} */ child) => child.$id).map(texts);
 }
 
+/**
+ * Opens the picker of a card drawn as `picking` draws it, once whom to suggest is read
+ * @param {Record<string, unknown>} answers the shell's, by command prefix
+ * @param {Record<string, unknown>} [overrides] for the search node
+ */
+async function opening(answers, overrides) {
+  stub.exec = shell(answers);
+  const opened = picking(overrides);
+  fire(byId(opened.draw(), SQUARE), "on_click", {}, context);
+  await context.settle();
+  return opened;
+}
+
+/** The changes asked of `gh pr edit`, from its flag on */
+const edits = () => recorded.executed.filter(([, args]) => args[1] === "edit").map(([, args]) => args.slice(3));
+
 /** @param {any} drawn @param {number} nth */
 const row = (drawn, nth) => byId(drawn, fill(ElementId.PICKER_ROW, { key: KEY, nth: String(nth) }));
 /** Whether a row is ticked as a reviewer asked @param {any} element */
@@ -108,10 +124,7 @@ test("the status that waits on reviewers opens the picker too", () => {
 });
 
 test("the field narrows the rows by name or login, and shows nothing when nobody matches", async () => {
-  stub.exec = shell({ [CANDIDATES]: SUGGESTED });
-  const { draw } = picking();
-  fire(byId(draw(), SQUARE), "on_click", {}, context);
-  await context.settle();
+  const { draw } = await opening({ [CANDIDATES]: SUGGESTED });
   const input = inputOf(draw());
   input.type("MA", context);
   assert.deepEqual(rows(draw()), [["Max M", "max"]]);
@@ -123,10 +136,7 @@ test("the field narrows the rows by name or login, and shows nothing when nobody
 });
 
 test("clicks ask and take off several reviewers, each shown at once, with the picker still open", async () => {
-  stub.exec = shell({ [CANDIDATES]: SUGGESTED, "gh pr edit": ok() });
-  const { picker, draw } = picking();
-  fire(byId(draw(), SQUARE), "on_click", {}, context);
-  await context.settle();
+  const { picker, draw } = await opening({ [CANDIDATES]: SUGGESTED, "gh pr edit": ok() });
   assert.equal(last(styled(row(draw(), 1), "hover"), "bg"), THEME.hover);
   fire(row(draw(), 1), "on_click", {}, context);
   assert.equal(picker.isOpen(PULL_URL), true);
@@ -138,8 +148,7 @@ test("clicks ask and take off several reviewers, each shown at once, with the pi
   assert.deepEqual(rows(removed), [["Jane Doe", "jane"], ["Max M", "max"]], "the rows stay in place");
   assert.deepEqual([ticked(row(removed, 0)), ticked(row(removed, 1))], [false, true]);
   await context.settle();
-  const edits = recorded.executed.filter(([, args]) => args[1] === "edit").map(([, args]) => args.slice(3));
-  assert.deepEqual(edits, [["--add-reviewer", "max"], ["--remove-reviewer", "jane"]]);
+  assert.deepEqual(edits(), [["--add-reviewer", "max"], ["--remove-reviewer", "jane"]]);
   picker.close(context);
   fire(byId(draw(), SQUARE), "on_click", {}, context);
   await context.settle();
@@ -148,10 +157,7 @@ test("clicks ask and take off several reviewers, each shown at once, with the pi
 });
 
 test("a reviewer the site refuses to ask is unticked again", async () => {
-  stub.exec = shell({ [CANDIDATES]: SUGGESTED, "gh pr edit": failed("HTTP 422") });
-  const { draw } = picking();
-  fire(byId(draw(), SQUARE), "on_click", {}, context);
-  await context.settle();
+  const { draw } = await opening({ [CANDIDATES]: SUGGESTED, "gh pr edit": failed("HTTP 422") });
   fire(row(draw(), 1), "on_click", {}, context);
   assert.equal(ticked(row(draw(), 1)), true);
   await context.settle();
@@ -159,10 +165,7 @@ test("a reviewer the site refuses to ask is unticked again", async () => {
 });
 
 test("Enter asks the first reviewer the field offers and empties it, never takes one off", async () => {
-  stub.exec = shell({ [CANDIDATES]: SUGGESTED, "gh pr edit": ok() });
-  const { draw } = picking();
-  fire(byId(draw(), SQUARE), "on_click", {}, context);
-  await context.settle();
+  const { draw } = await opening({ [CANDIDATES]: SUGGESTED, "gh pr edit": ok() });
   const input = inputOf(draw());
   input.type("ma", context);
   input.submit(context);
@@ -170,15 +173,11 @@ test("Enter asks the first reviewer the field offers and empties it, never takes
   assert.deepEqual(rows(draw()), [["Jane Doe", "jane"], ["Max M", "max"]]);
   input.submit(context);
   await context.settle();
-  const edits = recorded.executed.filter(([, args]) => args[1] === "edit").map(([, args]) => args.slice(3));
-  assert.deepEqual(edits, [["--add-reviewer", "max"]], "nobody is left to ask");
+  assert.deepEqual(edits(), [["--add-reviewer", "max"]], "nobody is left to ask");
 });
 
 test("when whom to suggest cannot be read, the picker says so", async () => {
-  stub.exec = shell({ [CANDIDATES]: failed("HTTP 502") });
-  const { draw } = picking({});
-  fire(byId(draw(), SQUARE), "on_click", {}, context);
-  await context.settle();
+  const { draw } = await opening({ [CANDIDATES]: failed("HTTP 502") }, {});
   assert.deepEqual(texts(byId(draw(), PICKER)), ["Can't read who can review"]);
 });
 
@@ -251,7 +250,7 @@ test("a person with no name shows by login alone, and Enter with nobody to ask d
   input.type("jane", context);
   input.submit(context);
   assert.equal(picker.isOpen(PULL_URL), true);
-  assert.equal(recorded.executed.filter(([, args]) => args[1] === "edit").length, 0);
+  assert.equal(edits().length, 0);
 });
 
 test("while the reviewers change, the reviews square shows the work and the status says it", () => {
@@ -264,6 +263,6 @@ test("while the reviewers change, the reviews square shows the work and the stat
 
 test("a pull request stored before the picker existed has no reviewer to take off", () => {
   const pull = { ...githubPull(ASKING_JANE), reviewers: undefined };
-  const opened = { pull, input: null, query: "", candidates: null, failed: false, changed: new Map() };
+  const opened = { pull, input: { value: () => "" }, candidates: null, failed: false, changed: new Map() };
   assert.deepEqual(new Picker().rows(opened), []);
 });

@@ -48,11 +48,11 @@ export const Input = { new: (/** @type {unknown} */ state) => element("Input", s
  * freed
  */
 export const InputState = {
-  new: (/** @type {{ placeholder?: string, value?: string }} */ options = {}) => {
+  new: () => {
     /** @type {Record<string, ((event: unknown, context: unknown) => void)[]>} */
     const handlers = {};
     const state = {
-      options, text: options.value ?? "", focused: 0, released: false,
+      text: "", focused: 0, released: false,
       value() { return state.text; },
       /** @param {string} text */
       set_value(text) { state.text = text; },
