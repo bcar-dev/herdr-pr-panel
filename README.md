@@ -38,6 +38,20 @@ The merge is the one the site's own button would make:
 - the branch is deleted only by the site's own setting. The panel never merges with administrator rights, and never
   turns on auto-merge.
 
+## Reviewers
+
+A click on a card's reviews square, or on its status when a review waits, opens a picker under the square. It lists
+the reviewers asked, with a check, then whom the site suggests:
+- GitHub: the people it suggests for the pull request, then the people the repository can assign
+- GitLab: the project's members
+
+Typing in its field narrows the list by name or login, and offers the typed text as a login, or a team's `org/slug` on
+GitHub. A click on a reviewer asked takes them off, a click on anyone else asks them, and Enter asks the first one
+offered. Each choice closes the picker. Escape or a click outside closes it too.
+
+The squares only act: rebase, start an agent or pick reviewers. A square with nothing to do takes no click, and none
+opens a page. The card's title line opens the pull/merge request.
+
 ## Sections
 
 Cards sort into four sections.
@@ -134,16 +148,17 @@ defaults to `pr-panel-button`.
 | `lib/words.js` | the texts the gates and the status line show, with `{name}` slots that `fill` in `lib/format.js` fills |
 | `lib/settings.js` | the settings, parsed from the panel block's props |
 | `lib/durations.js` | the time left on running checks, from the length of past runs |
-| `lib/links.js`, `lib/faces.js` | the pages a click opens, and the reviewers' initials and colors |
+| `lib/links.js`, `lib/faces.js` | the pages and projects of a pull request, and the reviewers' initials and colors |
 | `lib/agent.js` | the agents' first messages, and the folder name of a branch's checkout |
 | `lib/format.js`, `lib/color.js` | `fill`, counts, lists and ages, and the color helpers |
 | `lib/samples.js`, `lib/legend.js` | the made-up pull requests the legend is drawn from, and how it picks them |
 | `lib/samples/` | the GitHub and the GitLab samples, each named for the look it gives the legend |
 | `cli.js`, `sources.js` | the calls to `gh` and `glab`, and the reads of each site |
 | `store.js` | the state the button and the panel share, and the refresh |
-| `checkout.js`, `actions.js` | the clone and worktree lookup, and the work a click starts: rebases, agents and merges |
+| `checkout.js`, `actions.js` | the clone and worktree lookup, and a click's work: rebases, agents, merges, reviewers |
 | `parts/` | the views for the panel, header, cards, legend, button, tooltips and reload button |
 | `parts/arming.js` | the Merge button armed by a first click, which a second click merges and a wait disarms |
+| `parts/picker.js` | the reviewers' picker under a card's reviews square |
 | `parts/ids.js` | the ids of the views' elements, with `{name}` slots that `fill` fills |
 
 ## Develop

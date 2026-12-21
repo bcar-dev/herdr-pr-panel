@@ -40,5 +40,37 @@ export const Popup = {
   new: (/** @type {string} */ id, /** @type {unknown} */ trigger) => element("Popup", id, trigger),
 };
 
+export const Input = { new: (/** @type {unknown} */ state) => element("Input", state) };
+
+/**
+ * A stand-in for a field's text, kept on the view. A test types in it with `type` and presses Enter with `submit`,
+ * which run its handlers with the context given. It counts the times it took the keyboard, and records when it was
+ * freed
+ */
+export const InputState = {
+  new: (/** @type {{ placeholder?: string, value?: string }} */ options = {}) => {
+    /** @type {Record<string, ((event: unknown, context: unknown) => void)[]>} */
+    const handlers = {};
+    const state = {
+      options, text: options.value ?? "", focused: 0, released: false,
+      value() { return state.text; },
+      /** @param {string} event @param {(event: unknown, context: unknown) => void} handler */
+      on(event, handler) { (handlers[event] ??= []).push(handler); return true; },
+      focus() { state.focused += 1; },
+      release() { state.released = true; return true; },
+      /** @param {string} text @param {unknown} context */
+      type(text, context) {
+        state.text = text;
+        for (const run of handlers.change ?? []) run({}, context);
+      },
+      /** @param {unknown} context */
+      submit(context) {
+        for (const run of handlers.submit ?? []) run({}, context);
+      },
+    };
+    return state;
+  },
+};
+
 /** A stand-in for Herdr's view class, which a mod's default export extends */
 export class View {}

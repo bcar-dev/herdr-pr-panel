@@ -78,15 +78,9 @@ export class Hints {
         if (hovered) this.hovered = id;
         else this.left(id, context);
       });
-    const anchor = Popup.new(fill(ElementId.HINT, { id }), div().size_full())
-      .absolute()
-      .top(0)
-      .left(0)
-      .size_full()
-      .anchor(ANCHOR)
-      .when(this.shown === id && label !== "",
-        (element) => element.content(tooltip(theme, { label, caps, rows, onBar: this.onBar })));
-    return hinted.relative().child(anchor);
+    const shown = this.shown === id && label !== "";
+    const content = shown ? tooltip(theme, { label, caps, rows, onBar: this.onBar }) : null;
+    return hinted.relative().child(overlay(fill(ElementId.HINT, { id }), ANCHOR, content));
   }
 
   /**
@@ -155,4 +149,20 @@ export class Hints {
     this.noDelayUntil = 0;
     if (this.shown) { this.shown = null; context.notify(); }
   }
+}
+
+/**
+ * A popup laid over its control, out of the layout's flow, that shows `content` when there is some
+ * @param {string} id
+ * @param {import("gpui-kit").Anchor} anchor the popup's corner on the control
+ * @param {any} content
+ */
+export function overlay(id, anchor, content) {
+  return Popup.new(id, div().size_full())
+    .absolute()
+    .top(0)
+    .left(0)
+    .size_full()
+    .anchor(anchor)
+    .when(Boolean(content), (element) => element.content(content));
 }

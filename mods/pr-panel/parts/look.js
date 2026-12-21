@@ -24,6 +24,7 @@ const WorkWords = Object.freeze({
   REBASING: "Rebasing on",
   AGENT: "Starting an agent",
   AGENT_TIP: "Starting an agent on the branch",
+  REVIEWERS: "Changing the reviewers",
 });
 
 /**
@@ -95,5 +96,6 @@ export function workWords(work, pull) {
     const text = `${WorkWords.REBASING} ${siteName(pull)}`;
     return { text, tip: text };
   }
+  if (work === Work.REVIEWERS) return { text: WorkWords.REVIEWERS, tip: WorkWords.REVIEWERS };
   return { text: WorkWords.AGENT, tip: WorkWords.AGENT_TIP };
 }

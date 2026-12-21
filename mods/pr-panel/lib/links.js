@@ -47,22 +47,6 @@ export function projectUrl(pull) {
 }
 
 /**
- * The page listing a pull request's checks, or a merge request's pipelines
- * @param {Pull} pull
- */
-export function checksPage(pull) {
-  return siteOf(pull) === Site.GITLAB ? `${pull.url}/pipelines` : `${pull.url}/checks`;
-}
-
-/**
- * The page with a pull request's review threads, which is its files on GitHub and the merge request itself on GitLab
- * @param {Pull} pull
- */
-export function threadsPage(pull) {
-  return siteOf(pull) === Site.GITLAB ? pull.url : `${pull.url}/files`;
-}
-
-/**
  * A GitHub Actions run's page
  * @param {Pull} pull
  * @param {number | string} run

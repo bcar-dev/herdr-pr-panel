@@ -16,7 +16,7 @@ export const PULLS_QUERY = `query($q: String!) {
         ... on User { login name } ... on Team { name combinedSlug }
       } } }
       latestOpinionatedReviews(first: 10) { nodes { author { login } state } }
-      reviewThreads(first: 100) { totalCount nodes { isResolved comments(first: 1) { nodes { url } } } }
+      reviewThreads(first: 100) { totalCount nodes { isResolved } }
       commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes {
         __typename
         ... on CheckRun { name status conclusion startedAt detailsUrl
@@ -26,6 +26,9 @@ export const PULLS_QUERY = `query($q: String!) {
     } }
   }
 }`;
+
+/** The people the reviewers' picker offers on a repository, past the ones GitHub suggests */
+const CANDIDATES = 100;
 
 /** A check is a CheckRun, from GitHub Actions or an app, or a StatusContext, from a commit status */
 const STATUS_CONTEXT = "StatusContext";
@@ -211,6 +214,7 @@ export function readPull(node) {
   }));
   const threads = node.reviewThreads?.nodes ?? [];
   const open = threads.filter((/** @type {any} */ thread) => !thread.isResolved);
+  const asked = askedOf(node);
   return {
     url: node.url,
     number: node.number,
@@ -228,9 +232,9 @@ export function readPull(node) {
     mergeState: node.mergeStateStatus,
     reviewDecision: node.reviewDecision ?? null,
     reviews,
-    requested: askedOf(node).map((one) => one.name),
+    requested: asked.map((one) => one.name),
+    reviewers: asked.map((one) => ({ name: one.name, id: one.login ?? one.team })),
     threads: { total: threads.length, open: open.length },
-    firstThread: open[0]?.comments?.nodes?.[0]?.url ?? null,
     rollup: rollup?.state ?? null,
     checks: (rollup?.contexts?.nodes ?? []).map(readCheck),
     behind: null,
@@ -272,4 +276,32 @@ export function passedRunsPath(repository, workflow, count) {
 export function runLengths(answer) {
   return (answer?.workflow_runs ?? []).map((/** @type {any} */ run) => Date.parse(run.updated_at)
     - Date.parse(run.run_started_at ?? run.created_at));
+}
+
+/**
+ * The GraphQL query for whom the reviewers' picker offers on a pull request: the people GitHub suggests, then the
+ * people the repository can assign
+ * @param {Pull} pull
+ */
+export function candidatesQuery(pull) {
+  return `{ repository(owner: ${JSON.stringify(pull.owner)}, name: ${JSON.stringify(pull.repo)}) {`
+    + ` pullRequest(number: ${pull.number}) { suggestedReviewers { reviewer { login name } } }`
+    + ` assignableUsers(first: ${CANDIDATES}) { nodes { login name } } } }`;
+}
+
+/**
+ * The people from the answer to candidatesQuery, the suggested ones first, each once
+ * @param {any} answer
+ * @return {Reviewer[]}
+ */
+export function readGithubCandidates(answer) {
+  const repository = answer?.data?.repository;
+  const people = [...(repository?.pullRequest?.suggestedReviewers ?? []).map((/** @type {any} */ one) => one?.reviewer),
+    ...(repository?.assignableUsers?.nodes ?? [])].filter((person) => person?.login);
+  const seen = new Set();
+  return people.flatMap((person) => {
+    if (seen.has(person.login)) return [];
+    seen.add(person.login);
+    return [{ name: person.name || person.login, id: person.login }];
+  });
 }

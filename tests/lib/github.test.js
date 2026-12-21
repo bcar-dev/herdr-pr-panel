@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  PULLS_QUERY, askedOf, behindQuery, failedGithubJobs, passedRunsPath, readBehind, readPull, readTeams, runLengths,
-  teamsQuery, teamsToRead, withTeams,
+  PULLS_QUERY, askedOf, behindQuery, candidatesQuery, failedGithubJobs, passedRunsPath, readBehind,
+  readGithubCandidates, readPull, readTeams, runLengths, teamsQuery, teamsToRead, withTeams,
 } from "../../mods/pr-panel/lib/github.js";
 import { Site, Tone } from "../../mods/pr-panel/lib/model.js";
 import {
@@ -31,9 +31,9 @@ test("a search node reads as a pull request", () => {
     nameWithOwner: "example/storefront", fork: false, base: "dev", head: "feature-retry", draft: false,
     createdAt: "2026-12-09T12:00:00Z", updatedAt: "2026-12-11T10:00:00Z", mergeable: "MERGEABLE",
     mergeState: "CLEAN", reviewDecision: "APPROVED", reviews: [{ login: "joe", state: "APPROVED" }], requested: [],
-    threads: { total: 1, open: 0 }, firstThread: null, rollup: "SUCCESS",
+    threads: { total: 1, open: 0 }, rollup: "SUCCESS",
     checks: [check({ startedAt: "2026-12-11T09:00:00Z" })], behind: null, site: Site.GITHUB, approvalsLeft: null,
-    headSha: HEAD_SHA, canMerge: true, mergeMethod: "SQUASH",
+    headSha: HEAD_SHA, canMerge: true, mergeMethod: "SQUASH", reviewers: [],
   });
 });
 
@@ -52,7 +52,7 @@ test("a search node with nothing but its names reads with empty lists", () => {
     ...bare } = githubNode({ isDraft: undefined });
   const pull = readPull(bare);
   assert.deepEqual([pull.checks, pull.requested, pull.reviews], [[], [], []]);
-  assert.deepEqual([pull.rollup, pull.reviewDecision, pull.firstThread], [null, null, null]);
+  assert.deepEqual([pull.rollup, pull.reviewDecision, pull.reviewers], [null, null, []]);
   assert.deepEqual(pull.threads, { total: 0, open: 0 });
   assert.deepEqual([pull.draft, pull.fork], [false, false]);
 });
@@ -153,15 +153,29 @@ test("the approvals left come from the branch's rule, and are unknown without on
   assert.equal(githubPull({ baseRef: { branchProtectionRule: null } }).approvalsLeft, null);
 });
 
-test("the open threads are counted, and the first one's comment is linked", () => {
-  const pull = githubPull({ reviewThreads: { nodes: [
-    { isResolved: true, comments: { nodes: [{ url: `${PULL_URL}#discussion_r1` }] } },
-    { isResolved: false, comments: { nodes: [{ url: `${PULL_URL}#discussion_r2` }] } },
-    { isResolved: false, comments: { nodes: [{ url: `${PULL_URL}#discussion_r3` }] } },
-  ] } });
+test("the open threads are counted", () => {
+  const pull = githubPull({ reviewThreads: { nodes: [{ isResolved: true }, { isResolved: false },
+    { isResolved: false }] } });
   assert.deepEqual(pull.threads, { total: 3, open: 2 });
-  assert.equal(pull.firstThread, `${PULL_URL}#discussion_r2`);
-  assert.equal(githubPull({ reviewThreads: { nodes: [{ isResolved: false }] } }).firstThread, null);
+});
+
+test("the reviewers asked are kept with the id GitHub takes: a person's login, a team's org/slug", () => {
+  const pull = githubPull({ reviewRequests: { nodes: [askedPerson("Jane", "Jane Doe"), askedPerson("max"),
+    askedTeam("Backend")] } });
+  assert.deepEqual(pull.reviewers, [{ name: "Jane Doe", id: "jane" }, { name: "max", id: "max" },
+    { name: "Backend", id: "example/backend" }]);
+});
+
+test("the picker's candidates are the people GitHub suggests, then the assignable ones, each once", () => {
+  assert.equal(candidatesQuery(githubPull()), '{ repository(owner: "example", name: "storefront") {'
+    + " pullRequest(number: 118) { suggestedReviewers { reviewer { login name } } }"
+    + " assignableUsers(first: 100) { nodes { login name } } } }");
+  const answer = { data: { repository: {
+    pullRequest: { suggestedReviewers: [{ reviewer: { login: "max", name: "" } }, { reviewer: null }] },
+    assignableUsers: { nodes: [{ login: "jane", name: "Jane Doe" }, { login: "max", name: "Max M" }, {}] },
+  } } };
+  assert.deepEqual(readGithubCandidates(answer), [{ name: "max", id: "max" }, { name: "Jane Doe", id: "jane" }]);
+  assert.deepEqual(readGithubCandidates({}), []);
 });
 
 test("the behind query asks each own branch, by alias, and skips forks", () => {

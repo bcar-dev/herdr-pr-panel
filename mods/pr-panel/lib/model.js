@@ -78,14 +78,15 @@ export const Site = Object.freeze({ GITHUB: "github", GITLAB: "gitlab" });
 export const GateKind = Object.freeze({ BRANCH: "branch", CHECKS: "checks", REVIEWS: "reviews", THREADS: "threads" });
 
 /**
- * What a click on a gate does. It rebases the branch, hands a conflict or a failed pipeline to an agent, or opens a
- * page
+ * What a click on a gate does. It rebases the branch, hands a conflict or a failed pipeline to an agent, or opens the
+ * reviewers' picker. A gate with none does nothing on a click
  */
-export const Action = Object.freeze({ REBASE: "rebase", FIX: "fix", PIPELINE: "pipeline", OPEN: "open" });
+export const Action = Object.freeze({ REBASE: "rebase", FIX: "fix", PIPELINE: "pipeline", REVIEWERS: "reviewers" });
 
 /** Work the panel has under way on a pull request, which its card shows until it ends */
 export const Work = Object.freeze({
   REBASING: "rebasing", CONFLICT_AGENT: "starting", PIPELINE_AGENT: "pipeline", MERGING: "merging",
+  REVIEWERS: "reviewers",
 });
 
 /**
@@ -97,6 +98,7 @@ export const WORK_GATES = Object.freeze({
   [Work.CONFLICT_AGENT]: GateKind.BRANCH,
   [Work.PIPELINE_AGENT]: GateKind.CHECKS,
   [Work.MERGING]: GateKind.BRANCH,
+  [Work.REVIEWERS]: GateKind.REVIEWS,
 });
 
 /** Whether the branch merges into its base */

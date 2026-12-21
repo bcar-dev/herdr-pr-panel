@@ -3,15 +3,15 @@ import { isFresh } from "./lib/cache.js";
 import { MissingTool, githubApi, githubGraphql, gitlabGraphql } from "./cli.js";
 import { LEARNED_RUNS, median, workflowsToLearn } from "./lib/durations.js";
 import {
-  PULLS_QUERY, askedOf, behindQuery, passedRunsPath, readBehind, readPull, readTeams, runLengths, teamsQuery,
-  teamsToRead, withTeams,
+  PULLS_QUERY, askedOf, behindQuery, candidatesQuery, passedRunsPath, readBehind, readGithubCandidates, readPull,
+  readTeams, runLengths, teamsQuery, teamsToRead, withTeams,
 } from "./lib/github.js";
 import {
-  GITLAB_QUERY, failedJobsQuery, gitlabThreadsQuery, pipelineDurationsQuery, readFailedJobs, readGitlabThreads,
+  GITLAB_QUERY, failedJobsQuery, gitlabCandidatesQuery, pipelineDurationsQuery, readFailedJobs, readGitlabCandidates,
   readMergeRequest, readPipelineDurations, workflowProject,
 } from "./lib/gitlab.js";
 import { gitlabOrigin } from "./lib/links.js";
-import { siteOf } from "./lib/model.js";
+import { Site, siteOf } from "./lib/model.js";
 
 const SECOND_MS = 1000;
 /** No team read yet */
@@ -81,22 +81,6 @@ export async function readGithub(settings, teams = NO_TEAMS) {
 }
 
 /**
- * Where each merge request's first open thread is. When GitLab cannot tell, the threads gate opens the merge request
- * itself
- * @param {Pull[]} pulls
- * @param {Settings} settings
- */
-async function readThreads(pulls, settings) {
-  const query = gitlabThreadsQuery(pulls);
-  if (!query) return;
-  try {
-    readGitlabThreads(pulls, await gitlabGraphql(query, settings.gitlabHost));
-  } catch {
-    return;
-  }
-}
-
-/**
  * The merge requests assigned to you on GitLab
  * @param {Settings} settings
  * @return {Promise<Reading>}
@@ -105,7 +89,6 @@ export async function readGitlab(settings) {
   const answer = await gitlabGraphql(GITLAB_QUERY, settings.gitlabHost);
   const nodes = answer.data?.currentUser?.assignedMergeRequests?.nodes ?? [];
   const pulls = nodes.filter((/** @type {any} */ node) => node?.webUrl).map(readMergeRequest);
-  await readThreads(pulls, settings);
   return { pulls, login: answer.data?.currentUser?.username ?? null };
 }
 
@@ -192,4 +175,18 @@ export async function failedGitlabJobs(pull, settings) {
       .then((answer) => readFailedJobs(answer, gitlabOrigin(pull.url)), () => /** @type {string[]} */ ([]))
     : [];
   return { jobs: jobs.length ? jobs : [pipeline], pipelines: [pipeline] };
+}
+
+/**
+ * Whom the reviewers' picker offers on a pull request: on GitHub the people it suggests, then the people the
+ * repository can assign, and on GitLab the project's members
+ * @param {Pull} pull
+ * @param {Settings} settings
+ * @return {Promise<Reviewer[]>}
+ */
+export async function readCandidates(pull, settings) {
+  if (siteOf(pull) === Site.GITLAB) {
+    return readGitlabCandidates(await gitlabGraphql(gitlabCandidatesQuery(pull), settings.gitlabHost));
+  }
+  return readGithubCandidates(await githubGraphql(candidatesQuery(pull)));
 }

@@ -60,12 +60,12 @@ export const ReviewsWords = Object.freeze({
   APPROVED_BY: "Approved by {people}",
   NONE: "No review",
   NONE_TIP: "No review asked or required",
+  PICK: "Click to choose the reviewers",
 });
 
 /** The threads gate's square and tooltip */
 export const ThreadsWords = Object.freeze({
   OPEN: "{count} open",
-  OPEN_TIP: "{threads}\nClick to open the first",
   RESOLVED: "Resolved",
   RESOLVED_TIP: "All {threads} resolved",
   NONE: "None",

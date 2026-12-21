@@ -41,6 +41,14 @@ export const ElementId = Object.freeze({
   MERGE: "pr-merge-{key}",
   /** One circle of the reviewers a status waits on, by its place, or the circle for the rest */
   FACE: "pr-status-{key}-face-{face}",
+  /** The anchor a card's reviewers' picker pops up from, over its reviews square */
+  PICKER_ANCHOR: "pr-picker-{key}-anchor",
+  /** A card's reviewers' picker */
+  PICKER: "pr-picker-{key}",
+  /** The scrolling rows of a card's reviewers' picker */
+  PICKER_LIST: "pr-picker-{key}-list",
+  /** One row of a card's reviewers' picker, by its place */
+  PICKER_ROW: "pr-picker-{key}-row-{nth}",
   /** The anchor a control's tooltip pops up from */
   HINT: "{id}-hint",
 });

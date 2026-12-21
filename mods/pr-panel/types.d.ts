@@ -29,7 +29,7 @@ type Pull = {
   url: string; number: number; title: string; repo: string; owner: string; nameWithOwner: string; fork: boolean;
   base: string; head: string; draft: boolean; createdAt: string; updatedAt: string; mergeable: string;
   mergeState: string; reviewDecision: string | null; reviews: { login: string; state: string }[]; requested: string[];
-  threads: { total: number; open: number }; firstThread?: string | null; rollup: string | null; checks: Check[];
+  threads: { total: number; open: number }; rollup: string | null; checks: Check[];
   behind: number | null; site?: "github" | "gitlab"; approvalsLeft: number | null;
   /** Whom the approvals left wait on, from GitLab's approval rules, by group or person. GitHub has none */
   approvers?: string[];
@@ -39,12 +39,16 @@ type Pull = {
   headSha: string | null; canMerge: boolean;
   /** GitHub's merge method for the user on this repository, as MERGE, SQUASH or REBASE. Null on GitLab */
   mergeMethod: string | null;
+  /** The reviewers asked, whom the reviewers' picker can take off. A list stored before the picker has none */
+  reviewers?: Reviewer[];
 };
+/** A person or a team that can review, with the id the site takes: a login, a username or a team's "org/slug" */
+type Reviewer = { name: string; id: string };
 /** The members of GitHub teams by login in lower case, by "org/slug", and when they were read together */
 type TeamCache = { at: number; members: Readonly<Record<string, string[]>> };
 /** A person or a team asked for a review: a person with their login in lower case, a team with its "org/slug" */
 type Asked = { name: string; login?: string; team?: string };
-type Gate = { kind: string; tone: string; icon: string; text: string; tip: string; action: string | null; url?: string;
+type Gate = { kind: string; tone: string; icon: string; text: string; tip: string; action: string | null;
   people?: string[] };
 type Judged = { pull: Pull; gates: Gate[]; state: string; section: string; lit: number };
 type StoreData = {

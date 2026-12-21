@@ -6,7 +6,9 @@ import { PULLS_QUERY } from "../mods/pr-panel/lib/github.js";
 import { GITLAB_QUERY } from "../mods/pr-panel/lib/gitlab.js";
 import { Site, Tone } from "../mods/pr-panel/lib/model.js";
 import { parseSettings } from "../mods/pr-panel/lib/settings.js";
-import { failedGitlabJobs, learnDurations, readGithub, readGitlab, settle } from "../mods/pr-panel/sources.js";
+import {
+  failedGitlabJobs, learnDurations, readCandidates, readGithub, readGitlab, settle,
+} from "../mods/pr-panel/sources.js";
 import { clock } from "./fixtures/context.js";
 import {
   MERGE_URL, NOW, PIPELINE_ID, PULL_URL, askedPerson, askedTeam, check, githubNode, githubPull, gitlabPull,
@@ -18,8 +20,6 @@ const SETTINGS = parseSettings({});
 const SEARCH = `gh api graphql -f query=${PULLS_QUERY}`;
 const BEHIND = "gh api graphql -f query={ p";
 const ASSIGNED = `glab api graphql -f query=${GITLAB_QUERY}`;
-const THREADS = "glab api graphql -f query={ t";
-const NOTE = `${MERGE_URL}#note_3`;
 const MINUTE = 60_000;
 const FORK = { url: `${PULL_URL}9`, headRepository: { nameWithOwner: "someone/storefront" } };
 const PIPELINE = "https://gitlab.com/example/catalog/-/pipelines/9";
@@ -114,35 +114,34 @@ test("a failed search rejects, for the store to keep the last list", async () =>
   await assert.rejects(readGithub(SETTINGS), { message: "HTTP 502" });
 });
 
-test("GitLab's merge requests are read, and the first open thread linked where there is one", async () => {
-  const open = mergeRequestNode({ resolvableDiscussionsCount: 1 });
+test("GitLab's merge requests are read, in one ask", async () => {
   const clean = mergeRequestNode({ iid: "492", webUrl: `${MERGE_URL}2` });
-  stub.exec = shell({ [ASSIGNED]: assigned([open, null, { title: "no page" }, clean], "joe.lab"),
-    [THREADS]: json({ data: { t0: { mergeRequest: { discussions: { nodes: [{ resolvable: true, resolved: false,
-      notes: { nodes: [{ url: NOTE }] } }] } } } } }) });
+  stub.exec = shell({ [ASSIGNED]: assigned([mergeRequestNode({ resolvableDiscussionsCount: 1 }), null,
+    { title: "no page" }, clean], "joe.lab") });
   const reading = await readGitlab(SETTINGS);
   assert.equal(reading.login, "joe.lab");
-  assert.deepEqual(reading.pulls.map((pull) => [pull.url, pull.firstThread]),
-    [[MERGE_URL, NOTE], [`${MERGE_URL}2`, null]]);
-  assert.match(recorded.executed[1][1][3], /^query=\{ t0: project/);
+  assert.deepEqual(reading.pulls.map((pull) => pull.url), [MERGE_URL, `${MERGE_URL}2`]);
+  assert.equal(recorded.executed.length, 1);
 });
 
-test("the threads stay unlinked when GitLab cannot tell, and are not asked with none open", async () => {
-  stub.exec = shell({ [ASSIGNED]: assigned([mergeRequestNode({ resolvableDiscussionsCount: 1 })]),
-    [THREADS]: failed("500 Internal Server Error") });
-  assert.equal((await readGitlab(SETTINGS)).pulls[0].firstThread, null);
-  stub.exec = shell({ [ASSIGNED]: assigned([mergeRequestNode()]) });
-  await readGitlab(SETTINGS);
-  assert.equal(recorded.executed.length, 3);
-});
-
-test("a self-managed GitLab is asked on its host, for the merge requests and their threads", async () => {
+test("a self-managed GitLab is asked on its host", async () => {
   const host = "glab api graphql --hostname gitlab.example.com -f query=";
-  stub.exec = shell({ [`${host}${GITLAB_QUERY}`]: assigned([mergeRequestNode({ resolvableDiscussionsCount: 1 })]),
-    [`${host}{ t`]: json({}) });
+  stub.exec = shell({ [`${host}${GITLAB_QUERY}`]: assigned([mergeRequestNode()]) });
   await readGitlab(parseSettings({ gitlab_host: "gitlab.example.com" }));
-  assert.deepEqual(recorded.executed.map(([, args]) => args.slice(2, 4)), [["--hostname", "gitlab.example.com"],
-    ["--hostname", "gitlab.example.com"]]);
+  assert.deepEqual(recorded.executed.map(([, args]) => args.slice(2, 4)), [["--hostname", "gitlab.example.com"]]);
+});
+
+test("the picker's candidates are asked of the pull request's site", async () => {
+  stub.exec = shell({
+    "gh api graphql -f query={ repository": json({ data: { repository: {
+      assignableUsers: { nodes: [{ login: "jane", name: "Jane Doe" }] } } } }),
+    "glab api graphql -f query={ project": json({ data: { project: { projectMembers: { nodes: [
+      { user: { username: "erika", name: "Erika M" } }] } } } }),
+  });
+  assert.deepEqual(await readCandidates(githubPull(), SETTINGS), [{ name: "Jane Doe", id: "jane" }]);
+  assert.deepEqual(await readCandidates(gitlabPull(), SETTINGS), [{ name: "Erika M", id: "erika" }]);
+  stub.exec = shell({});
+  await assert.rejects(readCandidates(githubPull(), SETTINGS));
 });
 
 test("an answer with no user reads no merge request and no login", async () => {

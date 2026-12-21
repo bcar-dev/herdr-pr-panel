@@ -135,18 +135,18 @@ test("a click on a conflict, or on failed checks, starts an agent on the branch"
     ["space.new", "pipeline"]]);
 });
 
-test("a click on a gate that opens a page opens it", async () => {
-  stub.exec = shell({ open: ok() });
-  const { drawn } = card({}, { threads: { total: 1, open: 1 }, firstThread: `${PULL_URL}#discussion_r1` });
-  fire(byId(drawn, gateId("threads")), "on_click", {}, context);
-  await settle();
-  assert.deepEqual(recorded.executed.map(([, [url]]) => url), [`${PULL_URL}#discussion_r1`]);
+test("open threads, and running or passed checks, open no page and take no click", () => {
+  const threads = card({}, { threads: { total: 1, open: 1 } }).drawn;
+  assert.equal(handles(byId(threads, gateId("threads")), "on_click"), false);
+  assert.equal(handles(byId(threads, gateId("checks")), "on_click"), false, "passed checks");
+  const running = card({}, { checks: [check({ tone: Tone.RUNNING })] }).drawn;
+  assert.equal(handles(byId(running, gateId("checks")), "on_click"), false);
 });
 
-test("a gate with a page to open edges in its color under the pointer, or in the input's when it has none", () => {
+test("a gate with work to do edges in its color under the pointer, or in the input's when it has none", () => {
   const { drawn } = card({}, { behind: 2 });
   assert.equal(last(styled(byId(drawn, gateId("branch")), "hover"), "border_color"), Palette.BEHIND.dark);
-  assert.equal(last(styled(byId(drawn, gateId("checks")), "hover"), "border_color"), THEME.input, "passed checks");
+  assert.equal(last(styled(byId(drawn, gateId("reviews")), "hover"), "border_color"), THEME.input, "approved");
 });
 
 test("a gate with nothing to do takes no click", () => {

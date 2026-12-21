@@ -1,18 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { ReviewsWords } from "../../mods/pr-panel/lib/words.js";
 import { judge, status, summary } from "../../mods/pr-panel/lib/gates.js";
 import {
-  GITLAB_QUERY, failedJobsQuery, gitlabThreadsQuery, gitlabWorkflow, pipelineDurationsQuery, readFailedJobs,
-  readGitlabThreads, readMergeRequest, readPipelineDurations, workflowProject,
+  GITLAB_QUERY, failedJobsQuery, gitlabCandidatesQuery, gitlabWorkflow, pipelineDurationsQuery, readFailedJobs,
+  readGitlabCandidates, readMergeRequest, readPipelineDurations, workflowProject,
 } from "../../mods/pr-panel/lib/gitlab.js";
 import { hostOf, projectUrl, reference } from "../../mods/pr-panel/lib/links.js";
 import {
   Action, Decision, MergeState, Mergeable, Section, Site, State, Tone,
 } from "../../mods/pr-panel/lib/model.js";
 import {
-  MERGE_SHA, MERGE_URL, NOW, PIPELINE_ID, githubPull, gitlabPull, mergeRequestNode,
+  MERGE_SHA, NOW, PIPELINE_ID, githubPull, gitlabPull, mergeRequestNode,
 } from "../fixtures/pulls.js";
 
+/** The line every reviews tooltip ends with */
+const PICK = `\n${ReviewsWords.PICK}`;
 /**
  * A merge request's head pipeline as GitLab answers it, with these overrides
  * @param {Record<string, unknown>} overrides
@@ -49,7 +52,7 @@ test("a merge request reads in a pull request's shape, with its own number sign 
   assert.deepEqual(pull.checks, [{ name: "pipeline", tone: Tone.OK,
     url: "https://gitlab.com/example/catalog/-/pipelines/9", startedAt: "2026-12-11T09:00:00Z",
     workflow: "gitlab:example/catalog", run: PIPELINE_ID, manual: false }]);
-  assert.deepEqual([pull.fork, pull.draft, pull.firstThread, pull.behind], [false, false, null, null]);
+  assert.deepEqual([pull.fork, pull.draft, pull.behind], [false, false, null]);
   assert.equal(hostOf(pull), "gitlab.com");
   assert.equal(projectUrl(pull), "https://gitlab.com/example/catalog");
   const judged = judge(pull, {}, NOW);
@@ -130,9 +133,9 @@ test("waiting on approvals goes to its own section, naming whom to chase", () =>
   const judged = judge(gitlabPull({ approvalsLeft: 2, headPipeline: pipeline({ status: "RUNNING" }),
     reviewers: { nodes: [reviewer("erika", "UNREVIEWED")] } }), {}, NOW);
   assert.deepEqual([judged.section, judged.state, judged.lit], [Section.APPROVAL, State.WAITING, 2]);
-  assert.equal(judged.gates[2].tip, "2 approvals left\nChase erika for a review");
+  assert.equal(judged.gates[2].tip, `2 approvals left\nChase erika for a review${PICK}`);
   const nobody = judge(gitlabPull({ approvalsLeft: 1, reviewers: { nodes: [] } }), {}, NOW);
-  assert.equal(nobody.gates[2].tip, "1 approval left\nNo reviewer yet: ask for a review");
+  assert.equal(nobody.gates[2].tip, `1 approval left\nNo reviewer yet: ask for a review${PICK}`);
   assert.deepEqual(summary([judged, nobody]).rows, [{ label: "Waiting for approval", count: 2 }]);
 });
 
@@ -151,13 +154,13 @@ test("the groups or people of the approval rules left name whom the approvals wa
   assert.deepEqual(gitlabPull().approvers, []);
   const one = judge(gitlabPull({ approvalsLeft: 1, reviewers: { nodes: [reviewer("richard", "APPROVED")] },
     approvalState: { rules: [rule(true, ["BackEnd"]), rule(false, ["platform"])] } }), {}, NOW);
-  assert.equal(one.gates[2].tip, "1 approval left from platform\nApproved by richard");
+  assert.equal(one.gates[2].tip, `1 approval left from platform\nApproved by richard${PICK}`);
   assert.deepEqual(status(one), { text: "Needs platform", gate: 2 });
   const erika = { username: "erika",
     mergeRequestInteraction: { reviewState: "UNREVIEWED", applicableApprovalRules: [{ approved: false }] } };
   const chased = judge(gitlabPull({ approvalsLeft: 2, reviewers: { nodes: [erika] },
     approvalState: { rules: [rule(false, ["platform"]), rule(false, ["BackEnd"])] } }), {}, NOW);
-  assert.equal(chased.gates[2].tip, "2 approvals left from platform and BackEnd\nChase erika for a review");
+  assert.equal(chased.gates[2].tip, `2 approvals left from platform and BackEnd\nChase erika for a review${PICK}`);
   assert.deepEqual(status(chased), { text: "Waiting on", gate: 2, people: ["erika"] });
 });
 
@@ -180,7 +183,7 @@ test("approvals left chase only the reviewers who may approve a rule not approve
     ["richard", "fred"]);
   const backend = judge(gitlabPull({ approvalsLeft: 1, approvalState: { rules },
     reviewers: { nodes: [reviewer("john", "APPROVED"), eligible("richard", [true])] } }), {}, NOW);
-  assert.equal(backend.gates[2].tip, "1 approval left from platform\nApproved by john");
+  assert.equal(backend.gates[2].tip, `1 approval left from platform\nApproved by john${PICK}`);
   assert.deepEqual(status(backend), { text: "Needs platform", gate: 2 });
 });
 
@@ -196,40 +199,25 @@ test("a branch that needs a rebase is behind, a conflict wins, and a manual pipe
 
 test("open threads come from GitLab's resolvable discussions, never under none", () => {
   const judged = judge(gitlabPull({ resolvableDiscussionsCount: 3, resolvedDiscussionsCount: 1 }), {}, NOW);
-  assert.deepEqual([judged.state, judged.gates[3].text, judged.gates[3].url], [State.THREADS, "2 open", MERGE_URL]);
+  assert.deepEqual([judged.state, judged.gates[3].text, judged.gates[3].action], [State.THREADS, "2 open", null]);
   assert.deepEqual(gitlabPull({ resolvableDiscussionsCount: 1, resolvedDiscussionsCount: 2 }).threads,
     { total: 1, open: 0 });
   assert.deepEqual(gitlabPull({ resolvableDiscussionsCount: null, resolvedDiscussionsCount: null }).threads,
     { total: 0, open: 0 });
 });
 
-test("the threads query asks the discussions of each merge request with an open thread, by alias", () => {
-  const open = gitlabPull({ resolvableDiscussionsCount: 2, resolvedDiscussionsCount: 1 });
-  const clean = gitlabPull({ iid: "492" });
-  const hub = githubPull({}, { threads: { total: 1, open: 1 } });
-  assert.equal(gitlabThreadsQuery([clean, hub, open]), '{ t2: project(fullPath: "example/catalog") { mergeRequest(iid:'
-    + ' "491") { discussions(first: 100) { nodes { resolvable resolved notes(first: 1) { nodes { url } } } } } } }');
-  assert.equal(gitlabThreadsQuery([clean, hub]), null);
+test("the reviewers are kept by username, whom the picker can take off", () => {
+  const pull = gitlabPull({ reviewers: { nodes: [{ username: "erika", name: "Erika M" }, { username: "max" }] } });
+  assert.deepEqual(pull.reviewers, [{ name: "Erika M", id: "erika" }, { name: "max", id: "max" }]);
 });
 
-test("the threads gate opens the first unresolved thread once it is known", () => {
-  const open = gitlabPull({ resolvableDiscussionsCount: 2, resolvedDiscussionsCount: 1 });
-  const clean = gitlabPull({ iid: "492" });
-  readGitlabThreads([clean, open], { data: { t1: { mergeRequest: { discussions: { nodes: [
-    { resolvable: false, resolved: false, notes: { nodes: [{ url: `${MERGE_URL}#note_1` }] } },
-    { resolvable: true, resolved: true, notes: { nodes: [{ url: `${MERGE_URL}#note_2` }] } },
-    { resolvable: true, resolved: false, notes: { nodes: [{ url: `${MERGE_URL}#note_3` }] } },
-  ] } } } } });
-  assert.equal(judge(open, {}, NOW).gates[3].url, `${MERGE_URL}#note_3`);
-  assert.equal(clean.firstThread, null);
-});
-
-test("an open thread with no note links nothing, and an answer with no discussions changes nothing", () => {
-  const open = gitlabPull({ resolvableDiscussionsCount: 1 }, { firstThread: `${MERGE_URL}#note_9` });
-  readGitlabThreads([open], null);
-  assert.equal(open.firstThread, `${MERGE_URL}#note_9`);
-  readGitlabThreads([open], { data: { t0: { mergeRequest: { discussions: { nodes: [{ resolvable: true }] } } } } });
-  assert.equal(open.firstThread, null);
+test("the picker's candidates are the project's members", () => {
+  assert.equal(gitlabCandidatesQuery(gitlabPull()), '{ project(fullPath: "example/catalog") {'
+    + " projectMembers(first: 100) { nodes { user { username name } } } } }");
+  const answer = { data: { project: { projectMembers: { nodes: [{ user: { username: "erika", name: "Erika M" } },
+    { user: { username: "max", name: "" } }, { user: null }] } } } };
+  assert.deepEqual(readGitlabCandidates(answer), [{ name: "Erika M", id: "erika" }, { name: "max", id: "max" }]);
+  assert.deepEqual(readGitlabCandidates(null), []);
 });
 
 test("a failed pipeline's jobs are asked by its id, and those allowed to fail are left out", () => {

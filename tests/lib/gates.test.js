@@ -1,14 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { ReviewsWords } from "../../mods/pr-panel/lib/words.js";
 import { judge, sections, status, summary, turnedReady } from "../../mods/pr-panel/lib/gates.js";
 import { Action, GateKind, Section, State, Tone } from "../../mods/pr-panel/lib/model.js";
 import { samples } from "../../mods/pr-panel/lib/samples.js";
 import {
-  MERGE_URL, NOW, PULL_URL, check, checkRun, githubPull, gitlabPull, mergeRequestNode, withChecks,
+  NOW, check, checkRun, githubPull, gitlabPull, mergeRequestNode, withChecks,
 } from "../fixtures/pulls.js";
 
+/** The line every reviews tooltip ends with */
+const PICK = `\n${ReviewsWords.PICK}`;
 const MINUTE = 60_000;
-const RUN = "https://github.com/example/storefront/actions/runs/9";
 const WAITING = { reviewDecision: "REVIEW_REQUIRED", latestOpinionatedReviews: { nodes: [] } };
 
 /**
@@ -38,7 +40,7 @@ test("a clean, approved pull request is ready to merge, and no gate blocks it", 
   assert.deepEqual([item.state, item.section, item.lit], [State.READY, Section.READY, -1]);
   assert.deepEqual(item.gates.map((gate) => gate.text), ["Up to date", "1/1", "Approved", "Resolved"]);
   assert.deepEqual(item.gates.map((gate) => gate.tip),
-    ["Up to date with dev", "1 check passed", "Approved by joe", "All 1 thread resolved"]);
+    ["Up to date with dev", "1 check passed", `Approved by joe${PICK}`, "All 1 thread resolved"]);
 });
 
 test("a conflict lights the branch gate and asks for an agent", () => {
@@ -72,21 +74,17 @@ test("a pull request with no checks has nothing to wait on there", () => {
   assert.deepEqual([gate.tone, gate.text, gate.tip, gate.action], [Tone.NONE, "No checks", "No checks ran", null]);
 });
 
-test("passed checks count on GitHub and open the checks tab", () => {
+test("passed checks count on GitHub, and a click does nothing", () => {
   const gate = judged({ commits: withChecks([checkRun(), checkRun({ name: "lint" })]) }).gates[1];
-  assert.deepEqual([gate.tone, gate.text, gate.tip, gate.url], [Tone.OK, "2/2", "2 checks passed",
-    `${PULL_URL}/checks`]);
+  assert.deepEqual([gate.tone, gate.text, gate.tip, gate.action], [Tone.OK, "2/2", "2 checks passed", null]);
 });
 
-test("a passed pipeline on GitLab opens the pipeline, and says when a manual job is left", () => {
+test("a passed pipeline on GitLab says so, and when a manual job is left", () => {
   const passed = gateOf(judgedMerge(), GateKind.CHECKS);
-  assert.deepEqual([passed.text, passed.tip, passed.url], ["Passed", "The pipeline passed",
-    "https://gitlab.com/example/catalog/-/pipelines/9"]);
+  assert.deepEqual([passed.text, passed.tip, passed.action], ["Passed", "The pipeline passed", null]);
   const manual = gateOf(judgedMerge({ headPipeline: { ...mergeRequestNode().headPipeline, status: "MANUAL" } }),
     GateKind.CHECKS);
   assert.equal(manual.tip, "The pipeline passed\nA manual job is left to run when you choose");
-  const unlinked = gateOf(judgedMerge({ headPipeline: { status: "SUCCESS" } }), GateKind.CHECKS);
-  assert.equal(unlinked.url, `${MERGE_URL}/pipelines`);
 });
 
 test("failed checks start an agent, naming the checks that failed", () => {
@@ -94,22 +92,17 @@ test("failed checks start an agent, naming the checks that failed", () => {
   assert.deepEqual([one.state, one.lit, one.gates[1].text, one.gates[1].action], [State.FAILED, 1, "Failed",
     Action.PIPELINE]);
   assert.equal(one.gates[1].tip, "1 check failed: unit\nClick to start an agent that fixes it");
-  assert.equal(one.gates[1].url, `${RUN}/job/31`);
-  const many = judged({}, withRead([{ tone: Tone.FAILED, url: null }, { tone: Tone.FAILED, name: "lint" },
+  const many = judged({}, withRead([{ tone: Tone.FAILED }, { tone: Tone.FAILED, name: "lint" },
     { tone: Tone.FAILED, name: "e2e" }]));
   assert.equal(many.gates[1].tip, "3 checks failed: unit, lint and 1 more\nClick to start an agent that fixes them");
-  assert.equal(many.gates[1].url, `${PULL_URL}/checks`, "the first failed check has no page");
 });
 
 test("running checks wait, with the time left from the workflow's median", () => {
   const read = withRead([{ tone: Tone.RUNNING, startedAt: "2026-12-11T11:58:00Z" }, { name: "lint" }]);
   const item = judged({}, read, { 7: 6 * MINUTE });
   assert.deepEqual([item.state, item.section, item.gates[1].text], [State.RUNNING, Section.WAITING, "4m left"]);
-  assert.deepEqual([item.gates[1].tip, item.gates[1].action, item.gates[1].url], ["1 check running: unit",
-    Action.OPEN, `${RUN}/job/31`]);
+  assert.deepEqual([item.gates[1].tip, item.gates[1].action], ["1 check running: unit", null]);
   assert.equal(judged({}, read).gates[1].text, "Running", "the time left is unknown");
-  const unlinked = judged({}, withRead([{ tone: Tone.RUNNING, url: null }]));
-  assert.equal(unlinked.gates[1].url, `${PULL_URL}/checks`);
 });
 
 test("a running pipeline on GitLab says it runs", () => {
@@ -128,39 +121,41 @@ test("changes requested name who asked, or a reviewer when the site does not say
   const named = judged({ reviewDecision: "CHANGES_REQUESTED",
     latestOpinionatedReviews: { nodes: [{ author: { login: "jane" }, state: "CHANGES_REQUESTED" }] } });
   assert.deepEqual([named.state, named.gates[2].text, named.gates[2].tip], [State.CHANGES, "Changes",
-    "Changes requested by jane"]);
+    `Changes requested by jane${PICK}`]);
   const unnamed = judged({ reviewDecision: "CHANGES_REQUESTED", latestOpinionatedReviews: { nodes: [] } });
-  assert.equal(unnamed.gates[2].tip, "Changes requested by a reviewer");
+  assert.equal(unnamed.gates[2].tip, `Changes requested by a reviewer${PICK}`);
   const verdictOnly = judged({ reviewDecision: null,
     latestOpinionatedReviews: { nodes: [{ author: { login: "jane" }, state: "CHANGES_REQUESTED" }] } });
   assert.equal(verdictOnly.state, State.CHANGES);
 });
 
 test("an approval names who approved, or a reviewer when the site does not say", () => {
-  assert.equal(judged().gates[2].tip, "Approved by joe");
+  assert.equal(judged().gates[2].tip, `Approved by joe${PICK}`);
   const unnamed = judged({ latestOpinionatedReviews: { nodes: [] } });
-  assert.deepEqual([unnamed.gates[2].text, unnamed.gates[2].tip], ["Approved", "Approved by a reviewer"]);
+  assert.deepEqual([unnamed.gates[2].text, unnamed.gates[2].tip], ["Approved", `Approved by a reviewer${PICK}`]);
   const verdictOnly = judged({ reviewDecision: null });
   assert.equal(verdictOnly.gates[2].text, "Approved");
 });
 
 test("a pull request nobody reviews and that needs no review has no review gate to pass", () => {
   const gate = judged({ reviewDecision: null, latestOpinionatedReviews: { nodes: [] } }).gates[2];
-  assert.deepEqual([gate.tone, gate.text, gate.tip], [Tone.NONE, "No review", "No review asked or required"]);
+  assert.deepEqual([gate.tone, gate.text, gate.tip, gate.action], [Tone.NONE, "No review",
+    `No review asked or required${PICK}`, Action.REVIEWERS]);
 });
 
 test("a review asked of someone waits for approval, and names whom to chase", () => {
   const item = judged({ ...WAITING, reviewRequests: { nodes: [{ requestedReviewer: { login: "maxm" } }] } });
   assert.deepEqual([item.state, item.section], [State.WAITING, Section.APPROVAL]);
   assert.deepEqual([item.gates[2].text, item.gates[2].people], ["Waiting", ["maxm"]]);
-  assert.equal(item.gates[2].tip, "Approval required\nChase maxm for a review");
+  assert.equal(item.gates[2].tip, `Approval required\nChase maxm for a review${PICK}`);
+  assert.equal(item.gates[2].action, Action.REVIEWERS);
 });
 
 test("the waiting tooltip says the approvals left, then who already approved", () => {
   const item = judged({ reviewDecision: "REVIEW_REQUIRED", baseRef: { branchProtectionRule:
     { requiredApprovingReviewCount: 2 } }, reviewRequests: { nodes: [{ requestedReviewer: { login: "jane" } },
     { requestedReviewer: { login: "max" } }] } });
-  assert.equal(item.gates[2].tip, "1 approval left\nChase jane and max for a review\nApproved by joe");
+  assert.equal(item.gates[2].tip, `1 approval left\nChase jane and max for a review\nApproved by joe${PICK}`);
 });
 
 test("a person asked who stands for a team asked is chased alone, with the team's name", () => {
@@ -168,29 +163,27 @@ test("a person asked who stands for a team asked is chased alone, with the team'
     { requested: ["john-doe", "jane"], teamsOf: { "john-doe": ["Backend"], jane: ["Backend", "Mobile"] } });
   assert.deepEqual(status(item), { text: "Waiting on", gate: 2, people: ["john-doe", "jane"] });
   assert.equal(item.gates[2].tip, "No approval required\nChase john-doe (Backend) and jane (Backend and Mobile) for a "
-    + "review");
+    + `review${PICK}`);
 });
 
 test("a review asked with no approval required still waits, and says so", () => {
   const item = judged({ reviewDecision: null, latestOpinionatedReviews: { nodes: [] },
     reviewRequests: { nodes: [{ requestedReviewer: { login: "jane" } }] } });
-  assert.equal(item.gates[2].tip, "No approval required\nChase jane for a review");
+  assert.equal(item.gates[2].tip, `No approval required\nChase jane for a review${PICK}`);
 });
 
 test("a required review nobody was asked for asks you to ask someone", () => {
   const item = judged(WAITING);
   assert.deepEqual(item.gates[2].people, []);
-  assert.equal(item.gates[2].tip, "Approval required\nNo reviewer yet: ask for a review");
+  assert.equal(item.gates[2].tip, `Approval required\nNo reviewer yet: ask for a review${PICK}`);
 });
 
-test("open threads need you, and open the first thread or the files", () => {
+test("open threads need you, and a click does nothing", () => {
   const threads = [{ isResolved: false }, { isResolved: false }, { isResolved: true }];
   const item = judged({ reviewThreads: { nodes: threads } });
-  assert.deepEqual([item.state, item.gates[3].text, item.gates[3].url], [State.THREADS, "2 open", `${PULL_URL}/files`]);
-  assert.equal(item.gates[3].tip, "2 unresolved threads\nClick to open the first");
-  const linked = judged({}, { threads: { total: 1, open: 1 }, firstThread: `${PULL_URL}#discussion_r2` });
-  assert.deepEqual([linked.gates[3].url, linked.gates[3].tip], [`${PULL_URL}#discussion_r2`,
-    "1 unresolved thread\nClick to open the first"]);
+  assert.deepEqual([item.state, item.gates[3].text, item.gates[3].action], [State.THREADS, "2 open", null]);
+  assert.equal(item.gates[3].tip, "2 unresolved threads");
+  assert.equal(judged({}, { threads: { total: 1, open: 1 } }).gates[3].tip, "1 unresolved thread");
 });
 
 test("resolved threads pass, and a pull request with none has nothing there", () => {

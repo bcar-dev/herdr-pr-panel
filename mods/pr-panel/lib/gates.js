@@ -1,7 +1,7 @@
 import { Icon } from "../config.js";
 import { timeLeft } from "./durations.js";
 import { everyone, fill, listed, plural, short } from "./format.js";
-import { checksPage, siteName, threadsPage } from "./links.js";
+import { siteName } from "./links.js";
 import {
   Action, DRAFT_NEEDS_YOU, Decision, GateKind, MergeState, Mergeable, NEEDS_YOU, PRIORITY, SECTIONS, Section, Site,
   State, TONE_STATES, Tone, Verdict, siteOf,
@@ -57,7 +57,7 @@ function failedGate(pull, failed) {
   const tip = siteOf(pull) === Site.GITLAB ? ChecksWords.FAILED_PIPELINE_TIP
     : fill(failed.length > 1 ? ChecksWords.FAILED_MANY_TIP : ChecksWords.FAILED_ONE_TIP, values);
   return { kind: GateKind.CHECKS, tone: Tone.FAILED, icon: Icon.CIRCLE_X, text: ChecksWords.FAILED, tip,
-    action: Action.PIPELINE, url: failed[0].url ?? checksPage(pull) };
+    action: Action.PIPELINE };
 }
 
 /**
@@ -73,9 +73,8 @@ function runningGate(pull, running, durations, now) {
   const tip = siteOf(pull) === Site.GITLAB ? ChecksWords.RUNNING_PIPELINE_TIP
     : fill(ChecksWords.RUNNING_TIP, { checks: plural(running.length, Noun.CHECK),
       names: listed(running.map((check) => check.name)) });
-  return { kind: GateKind.CHECKS, tone: Tone.RUNNING, icon: Icon.PROGRESS, tip, action: Action.OPEN,
-    text: left ? fill(ChecksWords.LEFT, { left: short(left) }) : ChecksWords.RUNNING,
-    url: running[0].url ?? checksPage(pull) };
+  return { kind: GateKind.CHECKS, tone: Tone.RUNNING, icon: Icon.PROGRESS, tip, action: null,
+    text: left ? fill(ChecksWords.LEFT, { left: short(left) }) : ChecksWords.RUNNING };
 }
 
 /**
@@ -86,13 +85,13 @@ function runningGate(pull, running, durations, now) {
  */
 function passedGate(pull) {
   const { checks } = pull;
-  const look = { kind: GateKind.CHECKS, tone: Tone.OK, icon: Icon.PASSED, action: Action.OPEN };
+  const look = { kind: GateKind.CHECKS, tone: Tone.OK, icon: Icon.PASSED, action: /** @type {string | null} */ (null) };
   if (siteOf(pull) === Site.GITLAB) {
     const tip = checks.some((check) => check.manual) ? ChecksWords.PASSED_MANUAL_TIP : ChecksWords.PASSED_PIPELINE_TIP;
-    return { ...look, text: ChecksWords.PASSED, tip, url: checks[0].url ?? checksPage(pull) };
+    return { ...look, text: ChecksWords.PASSED, tip };
   }
   return { ...look, text: fill(ChecksWords.PASSED_COUNT, { count: String(checks.length) }),
-    tip: fill(ChecksWords.PASSED_TIP, { checks: plural(checks.length, Noun.CHECK) }), url: checksPage(pull) };
+    tip: fill(ChecksWords.PASSED_TIP, { checks: plural(checks.length, Noun.CHECK) }) };
 }
 
 /**
@@ -145,17 +144,27 @@ function waitingGate(pull, approved) {
   const by = approved.length ? [fill(ReviewsWords.APPROVED_BY, { people: everyone(approved) })] : [];
   const lines = [left, ...ask, ...by];
   return { kind: GateKind.REVIEWS, tone: Tone.WAITING, icon: Icon.USERS, text: ReviewsWords.WAITING,
-    tip: lines.join(LINE_BREAK), action: Action.OPEN, url: pull.url, people: pull.requested };
+    tip: lines.join(LINE_BREAK), action: Action.REVIEWERS, people: pull.requested };
+}
+
+/**
+ * The reviews gate. A click on it opens the reviewers' picker, and its tooltip ends saying so
+ * @param {Pull} pull
+ * @return {Gate}
+ */
+function reviewsGate(pull) {
+  const gate = reviewsLook(pull);
+  return { ...gate, tip: `${gate.tip}${LINE_BREAK}${ReviewsWords.PICK}` };
 }
 
 /**
  * @param {Pull} pull
  * @return {Gate}
  */
-function reviewsGate(pull) {
+function reviewsLook(pull) {
   const by = (/** @type {string} */ verdict) => pull.reviews.filter((review) => review.state === verdict)
     .map((review) => review.login);
-  const look = { kind: GateKind.REVIEWS, action: Action.OPEN, url: pull.url };
+  const look = { kind: GateKind.REVIEWS, action: Action.REVIEWERS };
   const changes = by(Verdict.CHANGES_REQUESTED);
   if (pull.reviewDecision === Decision.CHANGES_REQUESTED || changes.length) {
     return { ...look, tone: Tone.CHANGES, icon: Icon.FILE_DIFF, text: ReviewsWords.CHANGES,
@@ -179,8 +188,7 @@ function threadsGate(pull) {
   if (open > 0) {
     return { kind: GateKind.THREADS, tone: Tone.THREADS, icon: Icon.MESSAGE_SQUARE_MORE,
       text: fill(ThreadsWords.OPEN, { count: String(open) }),
-      tip: fill(ThreadsWords.OPEN_TIP, { threads: plural(open, Noun.UNRESOLVED_THREAD) }), action: Action.OPEN,
-      url: pull.firstThread ?? threadsPage(pull) };
+      tip: plural(open, Noun.UNRESOLVED_THREAD), action: null };
   }
   return { kind: GateKind.THREADS, tone: total ? Tone.OK : Tone.NONE, icon: Icon.MESSAGE_SQUARE,
     text: total ? ThreadsWords.RESOLVED : ThreadsWords.NONE,

@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  GITHUB_HOST, SITE_NAMES, assignedPages, checksPage, githubPath, gitlabOrigin, hostOf, projectUrl, reference,
-  remotePath, runPage, siteName, threadsPage,
+  GITHUB_HOST, SITE_NAMES, assignedPages, githubPath, gitlabOrigin, hostOf, projectUrl, reference, remotePath,
+  runPage, siteName,
 } from "../../mods/pr-panel/lib/links.js";
 import { Site } from "../../mods/pr-panel/lib/model.js";
 import { MERGE_URL, PULL_URL, githubPull, gitlabPull } from "../fixtures/pulls.js";
@@ -30,13 +30,6 @@ test("the project's page drops the pull or merge request from its page", () => {
   assert.equal(projectUrl(githubPull()), "https://github.com/example/storefront");
   assert.equal(projectUrl(githubPull({ url: `${PULL_URL}/files` })), "https://github.com/example/storefront");
   assert.equal(projectUrl(gitlabPull()), "https://gitlab.com/example/catalog");
-});
-
-test("the checks open on GitHub's checks tab or GitLab's pipelines tab, and threads on the files or the MR", () => {
-  assert.equal(checksPage(githubPull()), `${PULL_URL}/checks`);
-  assert.equal(checksPage(gitlabPull()), `${MERGE_URL}/pipelines`);
-  assert.equal(threadsPage(githubPull()), `${PULL_URL}/files`);
-  assert.equal(threadsPage(gitlabPull()), MERGE_URL);
 });
 
 test("a GitHub Actions run's page is on the pull request's host and repository", () => {

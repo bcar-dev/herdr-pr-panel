@@ -40,7 +40,7 @@ function mergeable(item) {
 }
 
 /**
- * The work a click on a gate starts, by the gate's action. A click on a gate with any other action opens its page
+ * The work a click on a gate starts, by the gate's action. The reviews gate's opens the reviewers' picker instead
  * @type {Lookup<(pull: Pull) => Promise<void>>}
  */
 const GATE_WORK = Object.freeze({
@@ -57,12 +57,15 @@ export class Cards {
   /**
    * @param {import("./hints.js").Hints} hints
    * @param {import("./arming.js").Arming} [arming] the armed Merge button. The legend's cards have none
+   * @param {import("./picker.js").Picker} [picker] the reviewers' picker. The legend's cards have none
    */
-  constructor(hints, arming) {
+  constructor(hints, arming, picker) {
     /** @private */
     this.hints = hints;
     /** @private */
     this.arming = arming;
+    /** @private */
+    this.picker = picker;
   }
 
   /**
@@ -146,7 +149,8 @@ export class Cards {
   }
 
   /**
-   * What a click on a gate does, or on the status about that gate. It starts the gate's work, else opens its page
+   * What a click on a gate does, or on the status about that gate. It starts the gate's work, or opens the reviewers'
+   * picker
    * @param {Judged} item
    * @param {Gate} gate
    * @private
@@ -155,7 +159,7 @@ export class Cards {
     return (/** @type {unknown} */ _event, /** @type {Context} */ context) => {
       const start = GATE_WORK[/** @type {string} */ (gate.action)];
       if (start) context.spawn(async () => { await start(item.pull); });
-      else if (gate.url) actions.openPage(gate.url);
+      else if (gate.action === Action.REVIEWERS) this.picker?.open(item.pull, context);
     };
   }
 
@@ -191,7 +195,9 @@ export class Cards {
         .cursor_pointer()
         .hover((style) => style.border_color(color ?? theme.input))
         .on_click(this.act(item, gate)))
-      .child(mark);
+      .child(mark)
+      .when(Boolean(this.picker) && action === Action.REVIEWERS, (element) => element
+        .child(this.picker.anchor(theme, item.pull, key)));
     const tip = working ? workWords(/** @type {string} */ (work), item.pull).tip : gate.tip;
     return this.hints.on(theme, square, id, tip);
   }

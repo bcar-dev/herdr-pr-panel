@@ -58,12 +58,14 @@ const PIPELINE_TONES = Object.freeze({
 /** The type of the approval rule any member may approve, which GitLab leaves out of a reviewer's own rules */
 const ANY_APPROVER = "ANY_APPROVER";
 
+/** The members the reviewers' picker offers on a project */
+const CANDIDATES = 100;
+
 /** The name of a merge request's one check, its head pipeline */
 const PIPELINE_CHECK = "pipeline";
 /** The prefix of a workflow id that stands for a project's pipelines, followed by the project's path */
 const WORKFLOW_PREFIX = "gitlab:";
-/** The prefixes of the aliases in the threads and durations queries, as in t0, t1, d0 and d1 */
-const THREADS_ALIAS = "t";
+/** The prefix of the aliases in the durations query, as in d0 and d1 */
 const DURATIONS_ALIAS = "d";
 
 /**
@@ -192,7 +194,6 @@ export function readMergeRequest(node) {
     reviews,
     requested: waiting ? unreviewed : [],
     threads: { total, open: Math.max(0, total - (Number(node.resolvedDiscussionsCount) || 0)) },
-    firstThread: null,
     rollup: node.headPipeline?.status ?? null,
     checks: readPipeline(node, fullPath),
     behind: null,
@@ -202,34 +203,8 @@ export function readMergeRequest(node) {
     headSha: node.diffHeadSha ?? null,
     canMerge: Boolean(node.userPermissions?.canMerge),
     mergeMethod: null,
+    reviewers: reviewers.map((reviewer) => ({ name: reviewer.name, id: reviewer.login })),
   };
-}
-
-/**
- * The query for the discussions of the merge requests with unresolved threads, to link the first thread. Null when no
- * merge request has one
- * @param {Pull[]} pulls
- */
-export function gitlabThreadsQuery(pulls) {
-  return batchQuery(THREADS_ALIAS, pulls.map((pull) => (pull.site === Site.GITLAB && pull.threads.open > 0
-    ? `project(fullPath: ${JSON.stringify(pull.nameWithOwner)}) {`
-      + ` mergeRequest(iid: ${JSON.stringify(String(pull.number))}) {`
-      + " discussions(first: 100) { nodes { resolvable resolved notes(first: 1) { nodes { url } } } } } }"
-    : null)));
-}
-
-/**
- * Sets each merge request's first unresolved thread from the answer to gitlabThreadsQuery
- * @param {Pull[]} pulls
- * @param {any} answer
- */
-export function readGitlabThreads(pulls, answer) {
-  const answers = batchAnswers(answer, THREADS_ALIAS, pulls.length);
-  pulls.forEach((pull, nth) => {
-    const discussions = answers[nth]?.mergeRequest?.discussions?.nodes ?? [];
-    const open = discussions.find((/** @type {any} */ discussion) => discussion.resolvable && !discussion.resolved);
-    if (open) pull.firstThread = open.notes?.nodes?.[0]?.url ?? null;
-  });
 }
 
 /**
@@ -273,4 +248,24 @@ export function pipelineDurationsQuery(projects, count) {
 export function readPipelineDurations(answer, projects) {
   return batchAnswers(answer, DURATIONS_ALIAS, projects.length).map((project) => (project?.pipelines?.nodes ?? [])
     .map((/** @type {any} */ pipeline) => pipeline.duration));
+}
+
+/**
+ * The query for whom the reviewers' picker offers on a merge request: the project's members
+ * @param {Pull} pull
+ */
+export function gitlabCandidatesQuery(pull) {
+  return `{ project(fullPath: ${JSON.stringify(pull.nameWithOwner)}) {`
+    + ` projectMembers(first: ${CANDIDATES}) { nodes { user { username name } } } } }`;
+}
+
+/**
+ * The members from the answer to gitlabCandidatesQuery
+ * @param {any} answer
+ * @return {Reviewer[]}
+ */
+export function readGitlabCandidates(answer) {
+  return (answer?.data?.project?.projectMembers?.nodes ?? []).map((/** @type {any} */ member) => member?.user)
+    .filter((/** @type {any} */ user) => user?.username)
+    .map((/** @type {any} */ user) => ({ name: user.name || user.username, id: user.username }));
 }

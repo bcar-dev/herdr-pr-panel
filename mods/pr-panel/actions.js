@@ -31,6 +31,9 @@ const Notice = Object.freeze({
   QUEUED: "Added {name} to the merge queue of {base}",
   MERGE_FAILED: "Could not merge {name}",
   AGENT_FAILED: "Could not start an agent on {name}",
+  REVIEWER_ADDED: "Asked {reviewer} to review {name}",
+  REVIEWER_REMOVED: "Took {reviewer} off the reviewers of {name}",
+  REVIEWERS_FAILED: "Could not change the reviewers of {name}",
 });
 
 /** The flag of each GitHub merge method, as GitHub names the method */
@@ -38,6 +41,8 @@ const MERGE_FLAGS = Object.freeze({ MERGE: "--merge", SQUASH: "--squash", REBASE
 /** What `gh` says when the base branch takes pull requests through a merge queue instead of merging them at once */
 const MERGE_QUEUE = /merge queue/i;
 const PUT = "PUT";
+/** What glab puts before a username to add it to a merge request's reviewers, or to take it off */
+const GlabReviewer = Object.freeze({ ADD: "+", REMOVE: "-" });
 
 /** @param {string} url */
 export function openPage(url) {
@@ -128,6 +133,42 @@ export async function merge(pull) {
     notify({ title, level: Level.SUCCESS, timeout: NOTICE_MS });
   } catch (error) {
     notify({ title: fill(Notice.MERGE_FAILED, { name: nameOf(pull) }), body: messageOf(error), level: Level.ERROR });
+  } finally {
+    setWork(pull.url, null);
+    await refresh(true);
+  }
+}
+
+/**
+ * The command that asks a reviewer for a review, or takes them off the reviewers
+ * @param {Pull} pull
+ * @param {string} id the reviewer's login, username or team's "org/slug"
+ * @param {boolean} add
+ * @return {[string, string[]]}
+ */
+function reviewerCommand(pull, id, add) {
+  if (siteOf(pull) === Site.GITLAB) {
+    return [Tool.GLAB, ["mr", "update", String(pull.number), "-R", projectUrl(pull), "--reviewer",
+      `${add ? GlabReviewer.ADD : GlabReviewer.REMOVE}${id}`]];
+  }
+  return [Tool.GH, ["pr", "edit", pull.url, add ? "--add-reviewer" : "--remove-reviewer", id]];
+}
+
+/**
+ * Asks a reviewer for a review, or takes them off the reviewers, then reads the list again
+ * @param {Pull} pull
+ * @param {Reviewer} reviewer
+ * @param {boolean} add
+ */
+export async function changeReviewer(pull, reviewer, add) {
+  setWork(pull.url, Work.REVIEWERS);
+  const name = nameOf(pull);
+  try {
+    await runTool(reviewerCommand(pull, reviewer.id, add));
+    const title = fill(add ? Notice.REVIEWER_ADDED : Notice.REVIEWER_REMOVED, { reviewer: reviewer.name, name });
+    notify({ title, level: Level.SUCCESS, timeout: NOTICE_MS });
+  } catch (error) {
+    notify({ title: fill(Notice.REVIEWERS_FAILED, { name }), body: messageOf(error), level: Level.ERROR });
   } finally {
     setWork(pull.url, null);
     await refresh(true);

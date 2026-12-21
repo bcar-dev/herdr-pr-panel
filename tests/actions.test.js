@@ -2,7 +2,7 @@ import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { recorded, reset, stub } from "herdr";
 import { GH_TIMEOUT_MS } from "../mods/pr-panel/config.js";
-import { fixConflicts, fixPipeline, merge, openPage, rebase } from "../mods/pr-panel/actions.js";
+import { changeReviewer, fixConflicts, fixPipeline, merge, openPage, rebase } from "../mods/pr-panel/actions.js";
 import { DEFAULT_FIX_PROMPT } from "../mods/pr-panel/lib/agent.js";
 import { Tone, Work } from "../mods/pr-panel/lib/model.js";
 import { data, work } from "../mods/pr-panel/store.js";
@@ -144,6 +144,39 @@ test("a merge that fails says why, leaves no work shown, and reads again to show
     body: "X Pull request was not merged: Head branch was modified", level: "error" }]);
   assert.deepEqual(work(), {});
   assert.ok(data(), "the list is read again");
+});
+
+test("a GitHub reviewer is asked or taken off by login or team, with the work shown, then the list read again",
+  async () => {
+    const seen = [];
+    stub.exec = shell({ "gh pr edit": noting(ok(), seen) });
+    await changeReviewer(githubPull(), { name: "Jane Doe", id: "jane" }, true);
+    await changeReviewer(githubPull(), { name: "Backend", id: "example/backend" }, false);
+    const edits = recorded.executed.filter(([, args]) => args[1] === "edit").map(([, args]) => args);
+    assert.deepEqual(edits, [["pr", "edit", PULL_URL, "--add-reviewer", "jane"],
+      ["pr", "edit", PULL_URL, "--remove-reviewer", "example/backend"]]);
+    assert.deepEqual(seen, [{ [PULL_URL]: Work.REVIEWERS }, { [PULL_URL]: Work.REVIEWERS }]);
+    assert.deepEqual(work(), {});
+    assert.deepEqual(recorded.notified.map((notice) => notice.title), ["Asked Jane Doe to review storefront#118",
+      "Took Backend off the reviewers of storefront#118"]);
+    assert.ok(data(), "the list is read again");
+  });
+
+test("a GitLab reviewer is added or removed by username with glab, on the project", async () => {
+  stub.exec = shell({ "glab mr update": ok() });
+  await changeReviewer(gitlabPull(), { name: "Erika M", id: "erika" }, true);
+  await changeReviewer(gitlabPull(), { name: "Erika M", id: "erika" }, false);
+  const edits = recorded.executed.filter(([, args]) => args[1] === "update").map(([, args]) => args);
+  assert.deepEqual(edits, [["mr", "update", "491", "-R", "https://gitlab.com/example/catalog", "--reviewer", "+erika"],
+    ["mr", "update", "491", "-R", "https://gitlab.com/example/catalog", "--reviewer", "-erika"]]);
+});
+
+test("a reviewer change that fails says why, and leaves no work shown", async () => {
+  stub.exec = shell({ "gh pr edit": failed("could not request reviewer: 'zoe' not found\nmore") });
+  await changeReviewer(githubPull(), { name: "zoe", id: "zoe" }, true);
+  assert.deepEqual(recorded.notified, [{ title: "Could not change the reviewers of storefront#118",
+    body: "could not request reviewer: 'zoe' not found", level: "error" }]);
+  assert.deepEqual(work(), {});
 });
 
 test("a conflict starts the agent the settings name, in a new space on the branch, told to resolve it", async () => {

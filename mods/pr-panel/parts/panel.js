@@ -13,6 +13,7 @@ import { Hints } from "./hints.js";
 import { ElementId } from "./ids.js";
 import { legendView } from "./legend-view.js";
 import { CLEAR, glyph } from "./look.js";
+import { Picker } from "./picker.js";
 import { Reloading } from "./reload.js";
 
 /** The keys the panel handles while it has the keyboard, without a modifier */
@@ -60,7 +61,8 @@ export class Panel {
     this.reloading = new Reloading();
     this.folds = new Folds();
     this.arming = new Arming();
-    this.cards = new Cards(this.hints, this.arming);
+    this.picker = new Picker();
+    this.cards = new Cards(this.hints, this.arming, this.picker);
     this.header = new Header(this.hints, {
       reload: (context) => this.reloadNow(context),
       legend: (context) => this.showLegend(!this.legendShown, context),
@@ -85,11 +87,18 @@ export class Panel {
   }
 
   /**
-   * R reloads, L shows or hides the legend, Escape disarms a Merge button or hides the legend
+   * R reloads, L shows or hides the legend, Escape disarms a Merge button or hides the legend. While the reviewers'
+   * picker is open, the keys are its field's and Escape closes it
    * @param {any} event
    * @param {Context} context
    */
   keyDown(event, context) {
+    if (this.picker.opened) {
+      if (event.key !== Key.ESCAPE) return;
+      this.picker.close(context);
+      context.stop_propagation();
+      return;
+    }
     if (modified(event)) return;
     if (event.key === Key.RELOAD) this.reloadNow(context);
     else if (event.key === Key.LEGEND) this.showLegend(!this.legendShown, context);
@@ -117,9 +126,11 @@ export class Panel {
     const now = Date.now();
     const current = store.data();
     this.hints.begin();
+    this.picker.begin();
     const header = this.header.render(theme, current, { phase: this.reloading.phase, legendShown: this.legendShown });
     const body = this.legendShown ? legendView(theme, this.cards, now) : this.list(theme, current, now);
     this.hints.end();
+    this.picker.end();
     return v_flex()
       .id(ElementId.PANEL)
       .when(Boolean(this.focus), (element) => element
