@@ -95,18 +95,19 @@ test("the status that waits on reviewers opens the picker too", () => {
   assert.equal(picker.isOpen(PULL_URL), true);
 });
 
-test("the field narrows the rows by name or login, and offers a login nobody has", async () => {
+test("the field narrows the rows by name or login, and shows nothing when nobody matches", async () => {
   stub.exec = shell({ [CANDIDATES]: SUGGESTED });
   const { draw } = picking();
   fire(byId(draw(), SQUARE), "on_click", {}, context);
   await context.settle();
   const input = inputOf(draw());
   input.type("MA", context);
-  assert.deepEqual(rows(draw()), [["Max M", "max"], ["Ask MA"]]);
+  assert.deepEqual(rows(draw()), [["Max M", "max"]]);
   input.type(" zoe ", context);
-  assert.deepEqual(rows(draw()), [["Ask zoe"]]);
+  assert.deepEqual(rows(draw()), []);
+  assert.deepEqual(texts(byId(draw(), PICKER)), []);
   input.type("jane", context);
-  assert.deepEqual(rows(draw()), [["Jane Doe", "jane"]], "no login to offer when it is someone's");
+  assert.deepEqual(rows(draw()), [["Jane Doe", "jane"]]);
 });
 
 test("a click on a row asks the reviewer, or takes the one asked off, and closes the picker", async () => {
@@ -133,23 +134,17 @@ test("Enter asks the first reviewer the field offers, never takes one off", asyn
   await context.settle();
   const input = inputOf(draw());
   input.submit(context);
-  input.type("zoe", context);
-  fire(byId(draw(), SQUARE), "on_click", {}, context);
-  inputOf(draw()).type("zoe", context);
-  inputOf(draw()).submit(context);
   await context.settle();
   const edits = recorded.executed.filter(([, args]) => args[1] === "edit").map(([, args]) => args.slice(3));
-  assert.deepEqual(edits, [["--add-reviewer", "max"], ["--add-reviewer", "zoe"]]);
+  assert.deepEqual(edits, [["--add-reviewer", "max"]]);
 });
 
-test("when whom to suggest cannot be read, the picker says so and still takes a typed login", async () => {
+test("when whom to suggest cannot be read, the picker says so", async () => {
   stub.exec = shell({ [CANDIDATES]: failed("HTTP 502") });
   const { draw } = picking({});
   fire(byId(draw(), SQUARE), "on_click", {}, context);
   await context.settle();
-  assert.deepEqual(texts(byId(draw(), PICKER)), ["Can't read who can review: type a login"]);
-  inputOf(draw()).type("zoe", context);
-  assert.deepEqual(rows(draw()), [["Ask zoe"]]);
+  assert.deepEqual(texts(byId(draw(), PICKER)), ["Can't read who can review"]);
 });
 
 test("a press outside closes the picker, and the click on its square that pressed does not open it again", () => {
@@ -207,7 +202,7 @@ test("the field takes the keyboard again once drawn, and with nobody to suggest 
   await context.settle();
   const drawn = draw();
   assert.equal(inputOf(drawn).focused, 2);
-  assert.deepEqual(texts(byId(drawn, PICKER)), ["Nobody to suggest: type a login"]);
+  assert.deepEqual(texts(byId(drawn, PICKER)), ["Nobody to suggest"]);
 });
 
 test("a person with no name shows by login alone, and Enter with nobody to ask does nothing", async () => {

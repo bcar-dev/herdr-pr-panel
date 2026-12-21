@@ -11,11 +11,10 @@ import { glyph } from "./look.js";
 
 /** What the reviewers' picker says */
 const PickerWords = Object.freeze({
-  SEARCH: "Find or type a login",
-  ASK: "Ask {login}",
+  SEARCH: "Find a reviewer",
   READING: "Reading who can review…",
-  UNREADABLE: "Can't read who can review: type a login",
-  NOBODY: "Nobody to suggest: type a login",
+  UNREADABLE: "Can't read who can review",
+  NOBODY: "Nobody to suggest",
 });
 const InputEvent = Object.freeze({ CHANGE: "change", SUBMIT: "submit" });
 const LEFT = "left";
@@ -33,14 +32,13 @@ const FOCUS_AGAIN_MS = 30;
 const REOPEN_MS = 400;
 
 /**
- * @typedef {{ reviewer: Reviewer, add: boolean, typed?: boolean }} Row a reviewer to ask, or to take off when `add` is
- *   false. `typed` is the login typed in the field, which no suggestion matches
+ * @typedef {{ reviewer: Reviewer, add: boolean }} Row a reviewer to ask, or to take off when `add` is false
  * @typedef {{ pull: Pull, input: any, query: string, candidates: Reviewer[] | null, failed: boolean }} Opened
  */
 
 /**
  * The reviewers' picker of one card, open under its reviews square. It lists the reviewers asked, whom a click takes
- * off, then whom the site suggests, whom a click asks, and the login typed in its field. A choice closes it
+ * off, then whom the site suggests, whom a click asks. A choice closes it
  */
 export class Picker {
   /** @type {Opened | null} */
@@ -137,24 +135,21 @@ export class Picker {
 
   /**
    * The picker's rows for what the field holds: the reviewers asked, then whom the site suggests, both narrowed to the
-   * names and logins that hold the text, then the text itself as a login when it is nobody's
+   * names and logins that hold the text
    * @param {Opened} opened
    * @return {Row[]}
    */
   rows(opened) {
-    const typed = opened.query.trim();
-    const query = typed.toLowerCase();
+    const query = opened.query.trim().toLowerCase();
     const asked = opened.pull.reviewers ?? [];
     const candidates = opened.candidates ?? [];
     const taken = new Set(asked.map((reviewer) => reviewer.id.toLowerCase()));
     const matches = (/** @type {Reviewer} */ reviewer) => reviewer.name.toLowerCase().includes(query)
       || reviewer.id.toLowerCase().includes(query);
-    const known = [...asked, ...candidates].some((reviewer) => reviewer.id.toLowerCase() === query);
     return [
       ...asked.filter(matches).map((reviewer) => ({ reviewer, add: false })),
       ...candidates.filter((reviewer) => !taken.has(reviewer.id.toLowerCase()) && matches(reviewer))
         .map((reviewer) => ({ reviewer, add: true })),
-      ...(typed && !known ? [{ reviewer: { name: typed, id: typed }, add: true, typed: true }] : []),
     ];
   }
 
@@ -221,7 +216,8 @@ export class Picker {
   }
 
   /**
-   * What the picker says under its rows while it reads whom to suggest, when it could not, or when it has nobody
+   * What the picker says under its rows while it reads whom to suggest, when it could not, or when it has nobody. When
+   * the field's text matches nobody, it says nothing
    * @param {Opened} opened
    * @param {Row[]} rows
    * @private
@@ -229,7 +225,7 @@ export class Picker {
   note(opened, rows) {
     if (!opened.candidates) return PickerWords.READING;
     if (opened.failed) return PickerWords.UNREADABLE;
-    return rows.length ? null : PickerWords.NOBODY;
+    return rows.length || opened.query.trim() ? null : PickerWords.NOBODY;
   }
 
   /**
@@ -241,7 +237,6 @@ export class Picker {
    */
   row(theme, row, id) {
     const { reviewer } = row;
-    const label = row.typed ? fill(PickerWords.ASK, { login: reviewer.id }) : reviewer.name;
     return h_flex()
       .id(id)
       .h(Look.ROW)
@@ -255,8 +250,8 @@ export class Picker {
       .on_click((/** @type {unknown} */ _event, /** @type {Context} */ context) => this.choose(row, context))
       .child(div().size(Size.GATE_ICON).flex_none().when(!row.add, (element) => element
         .child(glyph(Icon.CHECK, Size.GATE_ICON, theme.accent))))
-      .child(div().min_w_0().truncate().child(label))
-      .when(!row.typed && reviewer.id !== reviewer.name, (element) => element
+      .child(div().min_w_0().truncate().child(reviewer.name))
+      .when(reviewer.id !== reviewer.name, (element) => element
         .child(div().flex_none().text_color(theme.dim).child(reviewer.id)));
   }
 }
