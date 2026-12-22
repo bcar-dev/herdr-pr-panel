@@ -6,7 +6,6 @@ import { clock, fakeContext } from "../fixtures/context.js";
 import { THEME } from "../fixtures/theme.js";
 import { calls, fire, last, texts } from "../fixtures/tree.js";
 
-/** For this long after a tooltip hides, the next shows at once */
 const WARM_MS = 500;
 
 /** @type {any} */
@@ -18,7 +17,6 @@ beforeEach(() => {
 afterEach(() => clock.stop());
 
 /**
- * Draws two controls and returns them, as a render would
  * @param {Hints} hints
  * @param {import("../../mods/pr-panel/parts/hints.js").HintOptions} [options] the first control's
  */
@@ -33,13 +31,12 @@ function draw(hints, options = { caps: ["R"] }) {
 /** @param {any} control */
 const anchorOf = (control) => control.$children.at(-1);
 /**
- * Fires a control's handler with the context
  * @param {any} control
  * @param {string} handler
  * @param {unknown[]} values
  */
 const on = (control, handler, ...values) => fire(control, handler, ...values, context);
-/** Puts the pointer on a control and rests it there until its tooltip shows @param {any} control */
+/** @param {any} control */
 function rest(control) {
   on(control, "on_hover", true);
   on(control, "on_mouse_move", {});
@@ -188,7 +185,7 @@ test("the anchor lies over the control, out of the layout's flow", () => {
 });
 
 test("a top-bar button's tooltip waits 0.75 s and shows on the background's color", () => {
-  /** The card's box, inside the gap the card leaves above it @param {any} control */
+  /** @param {any} control */
   const box = (control) => anchorOf(control).$content.$children[0];
   const bar = new Hints({ onBar: true });
   let { a } = draw(bar);

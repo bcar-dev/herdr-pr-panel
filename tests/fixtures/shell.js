@@ -1,5 +1,5 @@
 /**
- * A program's result that succeeded. Some programs print their news to stderr, as `gh` does
+ * Some programs print their news to stderr, as `gh` does
  * @param {string} [stdout]
  * @param {string} [stderr]
  */
@@ -8,7 +8,6 @@ export function ok(stdout = "", stderr = "") {
 }
 
 /**
- * A program's result that failed
  * @param {string} [stderr]
  * @param {number} [code]
  * @param {string} [stdout]
@@ -17,10 +16,7 @@ export function failed(stderr = "", code = 1, stdout = "") {
   return { code, stdout, stderr };
 }
 
-/**
- * A program's result that printed this value as JSON, as gh and glab do
- * @param {unknown} value
- */
+/** @param {unknown} value */
 export function json(value) {
   return ok(JSON.stringify(value));
 }

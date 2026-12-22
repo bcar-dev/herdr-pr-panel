@@ -9,7 +9,6 @@ import { overlay } from "./hints.js";
 import { ElementId } from "./ids.js";
 import { glyph } from "./look.js";
 
-/** What the reviewers' picker says */
 const PickerWords = Object.freeze({
   SEARCH: "Find a reviewer",
   READING: "Reading who can review…",
@@ -38,18 +37,14 @@ const REOPEN_MS = 400;
  *   before the site's list of reviewers catches up with them
  */
 
-/**
- * The reviewers' picker of one card, open under its reviews square. It lists the reviewers asked, whom a click takes
- * off, then whom the site suggests, whom a click asks. It stays open for more choices
- */
 export class Picker {
   /** @type {Opened | null} */
   opened = null;
-  /** Whom each pull request's picker offered, by url, read once a session @private @type {Map<string, Reviewer[]>} */
+  /** @private @type {Map<string, Reviewer[]>} */
   known = new Map();
-  /** The picker an outside press closed last @private @type {{ url: string, at: number } | null} */
+  /** @private @type {{ url: string, at: number } | null} */
   dismissed = null;
-  /** Whether the open picker was drawn in the current render @private */
+  /** @private */
   drawn = false;
 
   /** @param {string} url */
@@ -66,7 +61,6 @@ export class Picker {
   }
 
   /**
-   * Opens the picker under a pull request's reviews square, with the keyboard in its field, and reads whom to suggest
    * @param {Pull} pull
    * @param {Context} context
    */
@@ -125,7 +119,6 @@ export class Picker {
   }
 
   /**
-   * Asks the row's reviewer for a review, or takes them off, and shows it at once. A change the site refuses is undone
    * @param {Row} row
    * @param {Context} context
    * @private
@@ -143,7 +136,6 @@ export class Picker {
   }
 
   /**
-   * The reviewers asked, with the choices made since the picker opened, by id in lower case
    * @param {Opened} opened
    * @return {Map<string, Reviewer>}
    */
@@ -157,8 +149,6 @@ export class Picker {
   }
 
   /**
-   * The picker's rows for what the field holds: the reviewers asked and whom the site suggests, narrowed to the names
-   * and logins that hold the text. The people come first, then the teams and bots, each by name
    * @param {Opened} opened
    * @return {Row[]}
    */
@@ -178,7 +168,6 @@ export class Picker {
   }
 
   /**
-   * The popup the picker hangs from, laid over the reviews square, out of the layout's flow like a tooltip's anchor
    * @param {Theme} theme
    * @param {Pull} pull the card's, as last read
    * @param {string} key the card's
@@ -193,8 +182,7 @@ export class Picker {
   }
 
   /**
-   * The picker's box: its field, then its rows. A press in it stays in it, so the panel does not take the keyboard
-   * from the field, and a press outside closes it
+   * A press in the box stays in it, so the panel does not take the keyboard from the field
    * @param {Theme} theme
    * @param {Opened} opened
    * @param {string} key
@@ -243,8 +231,6 @@ export class Picker {
   }
 
   /**
-   * What the picker says under its rows while it reads whom to suggest, when it could not, or when it has nobody. When
-   * the field's text matches nobody, it says nothing
    * @param {Opened} opened
    * @param {Row[]} rows
    * @private
@@ -256,7 +242,6 @@ export class Picker {
   }
 
   /**
-   * One row: a check for a reviewer asked, then the name and the login. A click asks them, or takes them off
    * @param {Theme} theme
    * @param {Row} row
    * @param {string} id

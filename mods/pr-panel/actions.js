@@ -10,16 +10,14 @@ import { Site, Work, siteOf } from "./lib/model.js";
 import { failedGitlabJobs } from "./sources.js";
 import { readSettings, refresh, setWork } from "./store.js";
 
-/** The only addresses a click opens. A web page opens, never a file or an app */
+/** The urls come from GitHub's and GitLab's answers, so a click may open a web page, never a file or an app */
 const WEB_ADDRESS = /^https:\/\//i;
 const Opener = Object.freeze({ LINUX: "xdg-open", OTHER: "open" });
 const LINUX = "linux";
 const NEW_SPACE = "space.new";
-/** The tab each agent starts in */
 const AgentTab = Object.freeze({ CONFLICTS: "conflicts", PIPELINE: "pipeline" });
 const NOTICE_MS = 3_000;
 const Level = Object.freeze({ SUCCESS: "success", ERROR: "error" });
-/** The notices and errors the actions give */
 const Notice = Object.freeze({
   OPEN_FAILED: "Could not open {url}",
   REBASED: "Rebased {name} on {base}",
@@ -36,7 +34,6 @@ const Notice = Object.freeze({
   REVIEWERS_FAILED: "Could not change the reviewers of {name}",
 });
 
-/** The flag of each GitHub merge method, as GitHub names the method */
 const MERGE_FLAGS = Object.freeze({ MERGE: "--merge", SQUASH: "--squash", REBASE: "--rebase" });
 /** What `gh` says when the base branch takes pull requests through a merge queue instead of merging them at once */
 const MERGE_QUEUE = /merge queue/i;
@@ -61,11 +58,7 @@ function nameOf(pull) {
   return `${pull.repo}${reference(pull)}`;
 }
 
-/**
- * Runs `gh` or `glab` and resolves with what it printed. Rejects with the first line of its errors, or with its code
- * when it printed none
- * @param {[string, string[]]} command
- */
+/** @param {[string, string[]]} command */
 async function runTool([tool, args]) {
   const result = await exec(tool, args, { timeout: GH_TIMEOUT_MS * 2 });
   if (result.code !== 0) {
@@ -76,7 +69,6 @@ async function runTool([tool, args]) {
 }
 
 /**
- * The command that rebases the branch, GitHub's "Update branch" with rebase or GitLab's rebase
  * @param {Pull} pull
  * @return {[string, string[]]}
  */
@@ -85,10 +77,7 @@ function rebaseCommand(pull) {
     : [Tool.GH, ["pr", "update-branch", pull.url, "--rebase"]];
 }
 
-/**
- * Rebases the branch on its base, then reads the list again. GitLab rebases in the background
- * @param {Pull} pull
- */
+/** @param {Pull} pull */
 export async function rebase(pull) {
   setWork(pull.url, Work.REBASING);
   try {
@@ -105,9 +94,8 @@ export async function rebase(pull) {
 }
 
 /**
- * The command that merges the pull request, only if its head is still the commit the panel read. GitHub takes the
- * user's merge method on the repository, the one its own button offers first. GitLab's merge API applies the
- * project's merge method and commit template, and the merge request's own squash and branch deletion
+ * GitHub takes the user's merge method on the repository, the one its own button offers first. GitLab's merge API
+ * applies the project's merge method and commit template, and the merge request's own squash and branch deletion
  * @param {Pull} pull
  * @return {[string, string[]]}
  */
@@ -121,10 +109,7 @@ function mergeCommand(pull) {
   return [Tool.GH, ["pr", "merge", pull.url, method, "--match-head-commit", sha]];
 }
 
-/**
- * Merges the pull request into its base, then reads the list again. A base behind a merge queue takes it in the queue
- * @param {Pull} pull
- */
+/** @param {Pull} pull */
 export async function merge(pull) {
   setWork(pull.url, Work.MERGING);
   try {
@@ -140,7 +125,6 @@ export async function merge(pull) {
 }
 
 /**
- * The command that asks a reviewer for a review, or takes them off the reviewers
  * @param {Pull} pull
  * @param {string} id the reviewer's login, username or team's "org/slug"
  * @param {boolean} add
@@ -155,7 +139,6 @@ function reviewerCommand(pull, id, add) {
 }
 
 /**
- * Asks a reviewer for a review, or takes them off the reviewers, then reads the list again
  * @param {Pull} pull
  * @param {Reviewer} reviewer
  * @param {boolean} add
@@ -178,11 +161,7 @@ export async function changeReviewer(pull, reviewer, add) {
   return took;
 }
 
-/**
- * The agent to start. It is the settings' command, or the agent whose key the settings name, else the first installed
- * agent Herdr knows
- * @param {Settings} settings
- */
+/** @param {Settings} settings */
 async function agentCommand(settings) {
   const named = settings.agent;
   if (Array.isArray(named) && named.length) return named;
@@ -194,7 +173,6 @@ async function agentCommand(settings) {
 }
 
 /**
- * Starts an agent in a new space on the pull request's branch. The card shows the work until Herdr makes the space
  * @param {Pull} pull
  * @param {string} work one of Work
  * @param {string} tab
@@ -216,20 +194,15 @@ async function startAgent(pull, work, tab, prepare) {
   }
 }
 
-/**
- * Hands the pull request's conflicts to an agent, asked to rebase on the base branch, resolve the conflicts and commit,
- * then ask before pushing
- * @param {Pull} pull
- */
+/** @param {Pull} pull */
 export function fixConflicts(pull) {
   return startAgent(pull, Work.CONFLICT_AGENT, AgentTab.CONFLICTS,
     async (settings) => fixPrompt(settings.fixPrompt, pull));
 }
 
 /**
- * Hands a failed pipeline to an agent, with the failed jobs and their pipeline in its first message. What the agent
- * commits and pushes adds to the pull request. A worktree made earlier stays on its old commit, so it moves to the
- * branch's latest commit unless it has work of its own
+ * A worktree made earlier stays on its old commit, so it moves to the branch's latest commit unless it has work of its
+ * own
  * @param {Pull} pull
  */
 export function fixPipeline(pull) {

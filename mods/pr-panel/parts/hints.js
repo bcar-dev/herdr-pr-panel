@@ -5,9 +5,7 @@ import { ElementId } from "./ids.js";
 import { tooltip } from "./tooltip.js";
 
 export const TOOLTIP_DELAY_MS = 1000;
-/** How long a top-bar button's tooltip waits. It shows on the background's color, as Herdr's own tooltips do */
 export const BAR_TOOLTIP_DELAY_MS = 750;
-/** For this long after a tooltip hides, the next shows at once */
 const TOOLTIP_WARM_MS = 500;
 const LEFT = "left";
 const ANCHOR = "top_center";
@@ -17,7 +15,6 @@ const ANCHOR = "top_center";
  *   hover?: (hovered: boolean, context: Context) => void }} HintOptions `rows` is a list under the label
  */
 
-/** The tooltips of one view's controls, with the one that shows and the one that waits for the pointer to rest */
 export class Hints {
   /**
    * @param {{ onBar?: boolean }} [options] `onBar` is for a top-bar button's tooltips, on the background's color and
@@ -28,17 +25,17 @@ export class Hints {
     this.onBar = onBar;
   }
 
-  /** The control whose tooltip shows @type {string | null} */
+  /** @type {string | null} */
   shown = null;
-  /** The control whose tooltip waits for the pointer to rest @private @type {{ id: string } | null} */
+  /** @private @type {{ id: string } | null} */
   waiting = null;
-  /** Until this time, a control's tooltip shows as soon as the pointer is on it @private */
+  /** @private */
   noDelayUntil = 0;
   /** @private @type {string | null} */
   hovered = null;
-  /** The control pressed, whose tooltip stays hidden until the pointer leaves it @private @type {string | null} */
+  /** @private @type {string | null} */
   pressed = null;
-  /** The controls given a tooltip in the current render @private @type {Set<string>} */
+  /** @private @type {Set<string>} */
   drawn = new Set();
 
   /** Call at the start of a render */
@@ -54,11 +51,9 @@ export class Hints {
   }
 
   /**
-   * Gives a control its tooltip and returns the control. The tooltip hangs from an anchor laid over the control, out of
-   * the layout's flow, so the control keeps its place and size. A popup wrapped around the control would take room in
-   * the layout. The control needs an id. A control takes one hover handler and the tooltip uses it, so the tooltip's
-   * handler calls `hover` for the control's own use. A control that stops its presses from reaching the bar calls
-   * `press(context)` from its own press handler
+   * The tooltip hangs from an anchor laid over the control, since a popup wrapped around the control would take room in
+   * the layout. The control needs an id. It takes one hover handler, which the tooltip uses, so pass the control's own
+   * as `hover`. A control that stops its presses calls `press(context)` from its own press handler
    * @param {Theme} theme
    * @param {NativeElement} control
    * @param {string} id unique among the tooltips drawn
@@ -89,8 +84,6 @@ export class Hints {
   }
 
   /**
-   * Shows a control's tooltip when the pointer moves on it. The tooltip shows at once while another shows or has just
-   * hidden. Otherwise it shows once the pointer rests on the control without leaving it
    * @param {string} id
    * @param {Context} context
    * @private
@@ -120,7 +113,6 @@ export class Hints {
   }
 
   /**
-   * Hides a control's tooltip when the pointer leaves it. For a moment, the next tooltip then shows at once
    * @param {string} id
    * @param {Context} context
    * @private
@@ -149,7 +141,6 @@ export class Hints {
 }
 
 /**
- * A popup laid over its control, out of the layout's flow, that shows `content` when there is some
  * @param {string} id
  * @param {import("gpui-kit").Anchor} anchor the popup's corner on the control
  * @param {any} content

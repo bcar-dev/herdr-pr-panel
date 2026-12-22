@@ -30,5 +30,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
       - run: pnpm audit --audit-level high
-      # The tests, failing when the mod's coverage drops under 98 % of its lines, branches or functions
       - run: pnpm coverage

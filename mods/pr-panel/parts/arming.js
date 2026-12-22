@@ -1,13 +1,8 @@
-/** How long a Merge button stays armed, waiting for the click that confirms the merge */
 export const ARMED_MS = 4_000;
 
-/**
- * The Merge button that a first click armed. A second click on it within ARMED_MS merges. Waiting, Esc, or the pointer
- * leaving the button disarms it. One button at a time is armed
- */
 export class Arming {
   /**
-   * The armed button's pull request. A new arming is a new object, so the timer of an earlier one leaves it alone
+   * A new arming is a new object, so the timer of an earlier one leaves it alone
    * @type {{ url: string } | null}
    */
   armed = null;
@@ -18,7 +13,6 @@ export class Arming {
   }
 
   /**
-   * A click on a Merge button. The first arms it, and a second on the armed button runs the merge
    * @param {string} url the pull request's
    * @param {() => Promise<void>} merge
    * @param {Context} context
@@ -38,7 +32,7 @@ export class Arming {
   }
 
   /**
-   * Disarms the armed button. Tells whether one was armed
+   * Tells whether a button was armed
    * @param {Context} context
    */
   disarm(context) {

@@ -17,11 +17,9 @@ beforeEach(() => {
   stub.theme = () => THEME;
 });
 
-/** Lets the work the view spawned run until it waits on something that does not come */
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 /**
- * A view of the mod, started as Herdr starts it, with the block's props
  * @param {Record<string, unknown>} props
  * @param {{ checking?: boolean }} [options]
  */

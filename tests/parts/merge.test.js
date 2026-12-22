@@ -30,7 +30,6 @@ beforeEach(() => {
 });
 
 /**
- * A GitHub pull request's card, drawn by Cards that can arm a Merge button
  * @param {Record<string, unknown>} [overrides] for the search node
  * @param {Partial<Pull>} [read] for the pull request read from it
  * @param {{ work?: string | null }} [options] the work under way on it

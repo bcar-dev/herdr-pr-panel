@@ -6,15 +6,11 @@ import { PanelButton } from "./parts/button.js";
 import { Panel } from "./parts/panel.js";
 import * as store from "./store.js";
 
-/** What a block of the mod draws, by its `part` prop. It draws the panel unless the prop names the button */
 const Part = Object.freeze({ BUTTON: "button" });
 /** The commands the mod runs, as `herdr-app do pr-panel.<command>` sends them */
 const Command = Object.freeze({ TOGGLE: "toggle" });
 
-/**
- * Reads the list now, then whenever it is due. Each tick also renews the marks of the work this copy has under way
- * @param {Context} context
- */
+/** @param {Context} context */
 function keepFresh(context) {
   context.spawn(async () => { await store.refresh(); });
   context.timer.every(TICK_MS, (ticked) => {
@@ -24,7 +20,7 @@ function keepFresh(context) {
 }
 
 /**
- * Draws the button again when its glow starts or ends, since nothing else redraws it then
+ * Nothing else redraws the button when its glow starts or ends
  * @param {PanelButton} button
  * @param {Context} context
  */
@@ -35,7 +31,7 @@ function watchGlow(button, context) {
 }
 
 /**
- * Runs the mod's commands. Each turn uses the context, where Herdr ends the loop once a newer build of the mod runs
+ * Herdr ends the loop at the use of its context once a newer build of the mod runs
  * @param {Context} context
  */
 function answerCommands(context) {
@@ -47,13 +43,11 @@ function answerCommands(context) {
   });
 }
 
-/** The pull requests panel, or its top-bar button */
 export default class PullRequests extends View {
   /** @type {PanelButton | Panel} */ part;
 
   /**
-   * Draws the button or the panel. Under `herdr-app check`, which draws the mod once and ends, it starts no work that
-   * would outlive the check
+   * `herdr-app check` draws the mod once and ends, so nothing may outlive the check
    * @param {unknown} _props
    * @param {Context} context
    */

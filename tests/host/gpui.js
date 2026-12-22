@@ -42,11 +42,6 @@ export const Popup = {
 
 export const Input = { new: (/** @type {unknown} */ state) => element("Input", state) };
 
-/**
- * A stand-in for a field's text, kept on the view. A test types in it with `type` and presses Enter with `submit`,
- * which run its handlers with the context given. It counts the times it took the keyboard, and records when it was
- * freed
- */
 export const InputState = {
   new: () => {
     /** @type {Record<string, ((event: unknown, context: unknown) => void)[]>} */
@@ -74,5 +69,4 @@ export const InputState = {
   },
 };
 
-/** A stand-in for Herdr's view class, which a mod's default export extends */
 export class View {}

@@ -13,7 +13,6 @@ import {
   CardLift, Emphasis, FACE_INK, cardColor, gateColor, glyph, readyColor, workWords,
 } from "./look.js";
 
-/** What a card says beyond its gates, in its tooltips and its draft mark */
 const CardWords = Object.freeze({
   OPEN: "Open {key} on {site}",
   DRAFT: "Draft",
@@ -22,7 +21,6 @@ const CardWords = Object.freeze({
   STATUS_TIP: "{status}\n{open}",
 });
 
-/** What a ready card's Merge button says, before and after the first click, and its tooltips */
 const MergeWords = Object.freeze({
   MERGE: "Merge",
   ARMED: "Merge into {base}?",
@@ -30,29 +28,18 @@ const MergeWords = Object.freeze({
   ARMED_TIP: "Click again to merge into {base}\nEsc, waiting or moving away cancels",
 });
 
-/**
- * Whether a card offers to merge: every gate passes, the user may merge, and the panel read the head commit the merge
- * must still find
- * @param {Judged} item
- */
+/** @param {Judged} item */
 function mergeable(item) {
   return item.state === State.READY && item.pull.canMerge && item.pull.headSha !== null;
 }
 
-/**
- * The work a click on a gate starts, by the gate's action. The reviews gate's opens the reviewers' picker instead
- * @type {Lookup<(pull: Pull) => Promise<void>>}
- */
+/** @type {Lookup<(pull: Pull) => Promise<void>>} */
 const GATE_WORK = Object.freeze({
   [Action.REBASE]: actions.rebase,
   [Action.FIX]: actions.fixConflicts,
   [Action.PIPELINE]: actions.fixPipeline,
 });
 
-/**
- * Draws the cards, and their squares and statuses for the legend. A part drawn with `interactive: false` does nothing
- * on a click, since the legend's samples have no branch to act on
- */
 export class Cards {
   /**
    * @param {import("./hints.js").Hints} hints
@@ -69,7 +56,6 @@ export class Cards {
   }
 
   /**
-   * A pull request's card, with its title line, which opens it, then its four squares and its status
    * @param {Theme} theme
    * @param {Judged} item
    * @param {string | null} work one of Work, under way on it
@@ -97,7 +83,6 @@ export class Cards {
   }
 
   /**
-   * The repository, the number, the title, a draft's mark and how long ago it changed
    * @param {Theme} theme
    * @param {Pull} pull
    * @param {string} key
@@ -133,7 +118,6 @@ export class Cards {
   }
 
   /**
-   * Four squares in fixed columns, then the status, in the same place on every card
    * @param {Theme} theme
    * @param {Judged} item
    * @param {string | null} work
@@ -149,8 +133,6 @@ export class Cards {
   }
 
   /**
-   * What a click on a gate does, or on the status about that gate. It starts the gate's work, or opens the reviewers'
-   * picker
    * @param {Judged} item
    * @param {Gate} gate
    * @private
@@ -164,9 +146,6 @@ export class Cards {
   }
 
   /**
-   * One gate as a square with its icon, always in the same column. The icon is green when the gate passes, dim when
-   * there is nothing to check, and the state's color for a problem. The gate that blocks the card is filled. Work under
-   * way shows a still "started" mark on its gate, since nothing in the panel spins. The gate's words are in its tooltip
    * @param {Theme} theme
    * @param {Judged} item
    * @param {number} nth
@@ -203,8 +182,6 @@ export class Cards {
   }
 
   /**
-   * What the status says, its color, its tooltip and its click. A status about a gate is about the one that blocks the
-   * card, which always has a color
    * @param {Theme} theme
    * @param {Judged} item
    * @param {string | null} work
@@ -230,9 +207,6 @@ export class Cards {
   }
 
   /**
-   * The card's status after its squares, saying what blocks the card in a few words and its color, or that it is ready.
-   * A click does what a click on that gate does. The status is as wide as its words, so its tooltip centers under them,
-   * and it shrinks and cuts its words on a narrow card
    * @param {Theme} theme
    * @param {Judged} item
    * @param {Drawing} drawing
@@ -263,8 +237,6 @@ export class Cards {
   }
 
   /**
-   * A ready card's Merge button, in its status's place. A first click arms it: it fills with the ready color and names
-   * the branch it merges into, cut short with an ellipsis when the card is too narrow for it. A second click merges
    * @param {Theme} theme
    * @param {Judged} item
    * @param {string} key
@@ -310,8 +282,6 @@ export class Cards {
   }
 
   /**
-   * The reviewers a pull request waits on, as circles with their initials on their color. Each circle overlaps the one
-   * before, and a "+N" circle stands for the rest. The gate's tooltip names them all
    * @param {Theme} theme
    * @param {string} key the card's
    * @param {string[]} people
@@ -329,7 +299,6 @@ export class Cards {
   }
 
   /**
-   * One circle of faces, ringed in the card's color
    * @param {Theme} theme
    * @param {string} id
    * @param {{ label: string, fill: Color, ink: Color }} look

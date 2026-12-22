@@ -19,10 +19,7 @@ beforeEach(() => {
   context = fakeContext();
 });
 
-/**
- * A header, with what its buttons were asked to do
- * @param {{ phase?: string, legendShown?: boolean }} [state]
- */
+/** @param {{ phase?: string, legendShown?: boolean }} [state] */
 function header({ phase = Phase.IDLE, legendShown = false } = {}) {
   const hints = new Hints();
   /** @type {string[]} */
@@ -39,13 +36,12 @@ function header({ phase = Phase.IDLE, legendShown = false } = {}) {
 }
 
 /**
- * A read with these pull requests
  * @param {Pull[]} pulls
  * @param {Partial<StoreData>} [read]
  * @return {StoreData}
  */
 const read = (pulls, read = {}) => ({ fetchedAt: NOW, login: "joe", gitlabLogin: "joe", pulls, error: null, ...read });
-/** The color of the icon inside a control @param {any} control */
+/** @param {any} control */
 const iconColor = (control) => last(elements(control).find((element) => element.$kind === "svg"), "text_color");
 
 test("the header has the panel's name, then the legend's button and the reload button", () => {

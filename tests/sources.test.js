@@ -31,13 +31,11 @@ beforeEach(() => {
 afterEach(() => clock.stop());
 
 /**
- * GitHub's answer to the search
  * @param {unknown[]} nodes
  * @param {string | null} [login]
  */
 const searched = (nodes, login = "joe") => json({ data: { viewer: { login }, search: { nodes } } });
 /**
- * GitLab's answer to the merge requests assigned to you
  * @param {unknown[]} nodes
  * @param {string | null} [username]
  */
@@ -57,7 +55,6 @@ test("GitHub's search reads each pull request, then how far each own branch is b
 });
 
 const TEAMS = "gh api graphql -f query={ t";
-/** A fork, so nothing asks how far it is behind, that asks the Backend team and john-doe */
 const BOTH = { ...FORK, reviewRequests: { nodes: [askedTeam("Backend"), askedPerson("john-doe")] } };
 
 test("a person asked beside a team they are in is chased for it, once GitHub names the team's members", async () => {

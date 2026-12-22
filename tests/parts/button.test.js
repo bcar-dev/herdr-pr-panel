@@ -22,16 +22,15 @@ afterEach(() => clock.stop());
 const SHOWN_LAYOUT = { id: "root",
   children: [{ id: "panel", children: [{ id: "panel-body", active: "pull-requests" }] }] };
 
-/** A button and a way to draw it, as its view does */
 function button() {
   const made = new PanelButton();
   const hints = /** @type {any} */ (made).hints;
   const draw = () => /** @type {any} */ (made.render(THEME));
   return { made, hints, draw };
 }
-/** The button inside the drawn bar @param {any} bar */
+/** @param {any} bar */
 const control = (bar) => byId(bar, ElementId.BUTTON);
-/** The count beside the icon, before the tooltip's anchor, if any @param {any} bar */
+/** @param {any} bar */
 const countOf = (bar) => (control(bar).$children.length > 2 ? control(bar).$children[1] : null);
 
 test("the button joins the tab bar's side panels and draws in the top bar's band", () => {

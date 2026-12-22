@@ -36,7 +36,6 @@ beforeEach(() => {
 });
 
 /**
- * A card of a GitHub pull request, drawn by a fresh Cards
  * @param {Record<string, unknown>} [overrides] for the search node
  * @param {Partial<Pull>} [read] for the pull request read from it
  * @param {{ work?: string | null }} [options] the work under way on it
@@ -48,9 +47,8 @@ function card(overrides = {}, read = {}, { work = null } = {}) {
   const draw = () => /** @type {any} */ (cards.card(THEME, item, work, NOW));
   return { hints, cards, item, draw, drawn: draw() };
 }
-/** The color of the icon inside a control @param {any} control */
+/** @param {any} control */
 const iconOf = (control) => elements(control).find((element) => element.$kind === "svg");
-/** Lets a spawned piece of work run, and what it started end */
 async function settle() {
   await context.settle();
   await new Promise((resolve) => setImmediate(resolve));

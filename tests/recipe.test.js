@@ -18,7 +18,6 @@ const SOURCE_EXTENSION = ".js";
 const NAMED_CONSTANT = /`(\w+)(?:\.(\w+))? = ([^`]+)`/g;
 
 /**
- * The text of every source file under a folder, its sub-folders included
  * @param {string} directory
  * @return {string[]}
  */

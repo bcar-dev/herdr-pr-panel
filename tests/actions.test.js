@@ -19,10 +19,8 @@ const CODEX = Object.freeze({ key: "codex", installed: false, run: ["codex", "--
 
 beforeEach(reset);
 
-/** Lets the work the action left running end, such as the notice of a page that did not open */
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 /**
- * Answers a program with a result, and keeps the work under way on each pull request while it runs
  * @param {unknown} result
  * @param {unknown[]} seen
  */

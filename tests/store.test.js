@@ -32,10 +32,7 @@ afterEach(() => {
   clock.stop();
 });
 
-/**
- * Moves the clock on by a number of ticks, renewing this copy's work marks on each, as the views' tick does
- * @param {number} ticks
- */
+/** @param {number} ticks */
 function tick(ticks) {
   for (let nth = 0; nth < ticks; nth += 1) {
     clock.advance(TICK_MS);
@@ -43,12 +40,7 @@ function tick(ticks) {
   }
 }
 
-/**
- * Answers for both sites: GitHub's search finds these nodes and GitLab these merge requests. A site given an answer
- * of its own, such as an Error for a tool not installed, answers that. `more` answers other command lines first, such
- * as GitHub's later queries, which otherwise answer nothing
- * @param {{ github?: unknown, gitlab?: unknown, more?: Record<string, unknown> }} sites
- */
+/** @param {{ github?: unknown, gitlab?: unknown, more?: Record<string, unknown> }} sites */
 function sites({ github = [githubNode()], gitlab = [mergeRequestNode()], more = {} }) {
   return shell({
     [SEARCH]: Array.isArray(github) ? json({ data: { viewer: { login: "joe" }, search: { nodes: github } } }) : github,

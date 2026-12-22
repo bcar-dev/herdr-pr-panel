@@ -5,7 +5,7 @@ const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const NAMED_AT_MOST = 2;
 
 /**
- * The template with each `{name}` filled in from the values. A name with no value stays as written
+ * A name with no value stays as written
  * @param {string} template
  * @param {Record<string, string>} values
  */
@@ -14,7 +14,6 @@ export function fill(template, values) {
 }
 
 /**
- * A count and its noun, such as "1 check" or "3 checks"
  * @param {number} count
  * @param {string} one
  */
@@ -22,25 +21,19 @@ export function plural(count, one) {
   return `${count} ${count === 1 ? one : `${one}s`}`;
 }
 
-/**
- * Names as an English list, such as "A and B", or "A, B and 3 more" for a longer list
- * @param {string[]} names
- */
+/** @param {string[]} names */
 export function listed(names) {
   if (names.length <= NAMED_AT_MOST) return names.join(" and ");
   return `${names.slice(0, NAMED_AT_MOST).join(", ")} and ${names.length - NAMED_AT_MOST} more`;
 }
 
-/**
- * Every name as an English list, such as "A", "A and B" or "A, B and C"
- * @param {string[]} names
- */
+/** @param {string[]} names */
 export function everyone(names) {
   return names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
 /**
- * A time left, such as "40s", "5m" or "2h", rounded up so it never shows 0
+ * Rounded up, so a time left never shows 0
  * @param {number} ms
  */
 export function short(ms) {
@@ -51,7 +44,6 @@ export function short(ms) {
 }
 
 /**
- * The time since a date, such as "now", "12m", "5h" or "3d"
  * @param {string} at ISO date
  * @param {number} now ms
  */

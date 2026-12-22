@@ -2,7 +2,6 @@ import { gitlabWorkflow, readMergeRequest } from "../gitlab.js";
 import { Work } from "../model.js";
 import { MINUTE, OWNER, ago } from "./common.js";
 
-/** The made-up projects of the GitLab samples */
 const Project = Object.freeze({
   CATALOG: "catalog",
   AUTH: "auth",
@@ -14,33 +13,20 @@ const Project = Object.freeze({
   BILLING: "billing",
 });
 
-/**
- * The made-up number of each GitLab sample merge request, named for the look it gives the legend. Like a GitHub
- * sample's, it only makes the sample's url, so each must be unique. Its head pipeline takes the same number
- */
+/** The number makes the sample's url, so each must be unique */
 const MergeNumber = Object.freeze({
-  /** A conflict, while the agent a click started is starting */
   STARTING_AGENT: 301,
-  /** A conflict, so a click on its branch square starts an agent that resolves it */
   CONFLICT: 302,
-  /** Its pipeline failed */
   FAILED: 303,
-  /** Two of its three threads are unresolved, so a click opens the first */
   THREADS: 304,
-  /** Its pipeline passed with a manual job left: ready to merge */
   MANUAL_JOB: 305,
-  /** Needs one more approval, from either of two reviewers */
   TWO_REVIEWERS: 306,
-  /** Needs two more approvals, from five reviewers, of whom the card shows two */
   FIVE_REVIEWERS: 307,
-  /** Its pipeline runs, with the time left from how long the project's pipelines take */
   RUNNING: 308,
-  /** Needs one more approval, from a group an approval rule names, with nobody of it asked to review */
   GROUP: 309,
 });
 
 /**
- * A sample merge request's page
  * @param {string} project
  * @param {number} iid
  */
@@ -49,7 +35,6 @@ function mergeUrl(project, iid) {
 }
 
 /**
- * A GitLab merge request as GitLab answers it, clean, passed and approved unless overridden
  * @param {number} iid
  * @param {string} project
  * @param {string} title
@@ -70,7 +55,6 @@ function mergeRequest(iid, project, title, overrides, now) {
 }
 
 /**
- * A merge request's head pipeline
  * @param {string} project
  * @param {number} iid
  * @param {string} status
@@ -83,7 +67,6 @@ function pipeline(project, iid, status, minutes, now) {
 }
 
 /**
- * A merge request's reviewer
  * @param {string} name
  * @param {string} [state]
  */
@@ -91,10 +74,7 @@ function reviewer(name, state = "UNREVIEWED") {
   return { username: name.toLowerCase().replace(/ /g, "."), name, mergeRequestInteraction: { reviewState: state } };
 }
 
-/**
- * The samples with a conflict: one a click can hand to an agent, and one whose agent is starting
- * @param {number} now
- */
+/** @param {number} now */
 function conflictSamples(now) {
   return [
     mergeRequest(MergeNumber.CONFLICT, Project.CATALOG, "Conflict: a click starts an agent that resolves it",
@@ -104,10 +84,7 @@ function conflictSamples(now) {
   ];
 }
 
-/**
- * The samples whose pipeline gate shows: failed, passed with a manual job left, and running
- * @param {number} now
- */
+/** @param {number} now */
 function pipelineSamples(now) {
   return [
     mergeRequest(MergeNumber.FAILED, Project.AUTH, "Failed pipeline",
@@ -119,11 +96,7 @@ function pipelineSamples(now) {
   ];
 }
 
-/**
- * The samples whose threads or reviews gate shows: unresolved threads, approvals waited on from two or five people, and
- * an approval waited on from a group nobody of which is asked
- * @param {number} now
- */
+/** @param {number} now */
 function reviewSamples(now) {
   return [
     mergeRequest(MergeNumber.THREADS, Project.ACCOUNTS, "Unresolved threads: a click opens the first",
@@ -140,7 +113,6 @@ function reviewSamples(now) {
 }
 
 /**
- * The GitLab samples, the agent starting on one of them, and how long the running pipeline's project takes
  * @param {number} now
  * @return {{ pulls: Pull[], work: Record<string, string>, durations: Record<string, number> }}
  */

@@ -5,10 +5,7 @@ import { isShown, register, show, toggle } from "../mods/pr-panel/dock.js";
 
 beforeEach(reset);
 
-/**
- * The layout with the side panel, which shows the stack's child named `active` unless hidden
- * @param {{ hidden?: boolean, active?: string }} panel
- */
+/** @param {{ hidden?: boolean, active?: string }} panel */
 function layoutWith({ hidden = false, active = "pull-requests" }) {
   return { id: "root", children: [{ id: "panel", hidden, children: [{ id: "panel-body", active }] }] };
 }

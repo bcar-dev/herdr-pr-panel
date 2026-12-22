@@ -10,7 +10,6 @@ import { LIGHT_THEME, THEME } from "../fixtures/theme.js";
 import { last } from "../fixtures/tree.js";
 
 /**
- * A gate with this tone, and the reviewers it waits on
  * @param {string} tone
  * @param {string[]} [people]
  * @return {Gate}

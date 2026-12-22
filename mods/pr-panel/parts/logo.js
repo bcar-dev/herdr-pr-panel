@@ -2,10 +2,8 @@ import { div, svg } from "gpui-kit";
 import { Halo, Icon, Palette, Size, icon } from "../config.js";
 import { paint } from "./look.js";
 
-/** The opacity of the icon's colored parts while the panel is hidden. The button brightens when the panel shows */
 const DIM = 0.7;
 
-/** Discs that breathe around the icon after a pull request turns ready to merge */
 function halo() {
   const inset = (Size.BAR_ICON - Halo.CORE) / 2;
   return div()
@@ -21,18 +19,14 @@ function halo() {
       .bg(`${color}${Halo.ALPHA}`)));
 }
 
-/**
- * One layer of the icon, over the others
- * @param {string} name one of Icon
- */
+/** @param {string} name one of Icon */
 function layer(name) {
   return svg(icon(name)).absolute().top(0).left(0).size(Size.BAR_ICON);
 }
 
 /**
- * The pull request icon, with its left branch blue and its right branch green. The icon is two layers of one Lucide
- * icon, so each layer keeps its color. Like the rest of the button, it brightens while the panel shows. It is 19.2 px,
- * since a Lucide icon draws in 20 of its 24 units, so it shows 16 px like the other top-bar icons
+ * 19.2 px, since a Lucide icon draws in 20 of its 24 units, so it shows 16 px like the other top-bar icons. Two layers
+ * of one icon, so each branch keeps its color
  * @param {Theme} theme
  * @param {{ shown: boolean, glowing: boolean }} state
  */

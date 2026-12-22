@@ -1,5 +1,5 @@
 /**
- * A dark theme with a color of its own for each name, so a test can tell which of the theme's colors a part drew with
+ * Each name has a color of its own, so a test can tell which of the theme's colors a part drew with
  * @type {Theme}
  */
 export const THEME = Object.freeze({
@@ -8,8 +8,5 @@ export const THEME = Object.freeze({
   selected: "#234d70",
 });
 
-/**
- * The same theme on a light background
- * @type {Theme}
- */
+/** @type {Theme} */
 export const LIGHT_THEME = Object.freeze({ ...THEME, background: "#fbfbfb", foreground: "#403f53" });

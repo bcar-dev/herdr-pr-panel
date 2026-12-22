@@ -1,24 +1,18 @@
 import { exec } from "herdr";
 import { GH_TIMEOUT_MS } from "./config.js";
 
-/** The command line tools the panel reads GitHub and GitLab through */
 export const Tool = Object.freeze({ GH: "gh", GLAB: "glab" });
 
-/**
- * What to do when a tool is not installed
- * @type {Lookup<string>}
- */
+/** @type {Lookup<string>} */
 const INSTALL_HINTS = Object.freeze({
   [Tool.GH]: "Install the GitHub CLI (gh), then run gh auth login",
   [Tool.GLAB]: "Install the GitLab CLI (glab), then run glab auth login",
 });
 const GLAB_PREFIX = /^glab:\s*/;
 
-/** A site's command line tool is not installed */
 export class MissingTool extends Error {}
 
 /**
- * The first line a failed tool printed, else its exit code
  * @param {string} tool
  * @param {{ code: number, stderr: string }} result
  */
@@ -28,7 +22,7 @@ function failure(tool, result) {
 }
 
 /**
- * Runs `gh` or `glab` and parses its JSON output. Rejects with the first line it printed, or with MissingTool
+ * Rejects with the first line the tool printed, or with MissingTool
  * @param {string} tool one of Tool
  * @param {string[]} args
  */
@@ -46,16 +40,12 @@ async function cli(tool, args) {
   return answer;
 }
 
-/**
- * Asks GitHub's REST API
- * @param {string} path
- */
+/** @param {string} path */
 export function githubApi(path) {
   return cli(Tool.GH, ["api", path]);
 }
 
 /**
- * Asks GitHub's GraphQL API, with string variables
  * @param {string} query
  * @param {Record<string, string>} [fields]
  */
@@ -66,7 +56,6 @@ export function githubGraphql(query, fields = {}) {
 }
 
 /**
- * Asks GitLab's GraphQL API, on a self-managed host when one is named
  * @param {string} query
  * @param {string} host glab's default host when empty
  */

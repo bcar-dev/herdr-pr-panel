@@ -10,7 +10,6 @@ const WORKTREES = "/home/joe/.herdr/worktrees";
 const NEW_PATH = `${WORKTREES}/storefront/feature-retry`;
 const CLONE = "/code/storefront";
 const ORIGIN = "git@github.com:example/storefront.git";
-/** What git lists for a clone with only its main checkout */
 const MAIN_ONLY = `worktree ${CLONE}\nHEAD 1a2b\nbranch refs/heads/dev\n`;
 
 beforeEach(reset);
@@ -18,7 +17,6 @@ beforeEach(reset);
 /** @param {string[]} lines */
 const lines = (...lines) => lines.join("\n");
 /**
- * The answers of a clone in a folder: its top folder, its origin, and what its worktrees are
  * @param {string} folder
  * @param {Record<string, unknown>} [answers]
  */
@@ -32,7 +30,6 @@ const clone = (folder, answers = {}) => ({
   [`git -C ${folder} worktree add`]: ok(),
   ...answers,
 });
-/** The command lines run, without their options */
 const ran = () => recorded.executed.map(([command, args]) => [command, ...args].join(" "));
 
 test("a branch on a fork, or with a name git would read as an option, is not checked out", async () => {

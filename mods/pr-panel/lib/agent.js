@@ -1,21 +1,18 @@
 import { fill } from "./format.js";
 
-/** The first message of the agent a conflict's click starts, on the pull request's branch */
 export const DEFAULT_FIX_PROMPT = "{url} -> Rebase on the base branch, resolve the conflicts and commit."
   + " When done ask me to push.";
 
-/** The first message of the agent a failed pipeline's click starts, on the pull request's branch */
 export const DEFAULT_PIPELINE_PROMPT = "Job {job} on pipeline {pipeline} is failing, investigate and fix on branch"
   + " {branch}. Commit and push the fix: it adds to {url}";
 
-/** The folder name of a branch whose name leaves nothing usable, since a folder name is never empty, "." or ".." */
+/** A folder name is never empty, "." or ".." */
 const FALLBACK_FOLDER = "branch";
 const WORKTREE_LINE = "worktree ";
 const BRANCH_LINE = "branch ";
 const HEADS = /^refs\/heads\//;
 
 /**
- * The agent's first message for a conflict
  * @param {string} template with {url}, {base}, {head}, {number} and {repo}
  * @param {Pull} pull
  */
@@ -25,7 +22,6 @@ export function fixPrompt(template, pull) {
 }
 
 /**
- * The agent's first message for a failed pipeline
  * @param {string} template with {job}, {pipeline}, {branch}, {url}, {base}, {number} and {repo}
  * @param {Pull} pull
  * @param {FailedJobs} failed
@@ -36,7 +32,7 @@ export function pipelinePrompt(template, pull, failed) {
 }
 
 /**
- * The folder name of a branch's checkout, as Herdr names a worktree's folder
+ * Matches the name Herdr gives a worktree's folder
  * @param {string} branch
  */
 export function slug(branch) {
@@ -45,7 +41,7 @@ export function slug(branch) {
 }
 
 /**
- * Reads `git worktree list --porcelain` as { path, branch } entries, the main checkout first
+ * Reads `git worktree list --porcelain`, which lists the main checkout first
  * @param {string} porcelain
  * @return {{ path: string, branch: string | null }[]}
  */

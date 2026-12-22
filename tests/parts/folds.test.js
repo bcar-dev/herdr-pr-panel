@@ -7,7 +7,6 @@ const KEY = "pr-panel/folded";
 const scope = /** @type {any} */ (globalThis);
 
 /**
- * Gives the folds a storage, as Herdr's web view does, holding these items
  * @param {Record<string, string>} [items]
  * @param {{ full?: boolean }} [options] `full` makes every write fail
  */

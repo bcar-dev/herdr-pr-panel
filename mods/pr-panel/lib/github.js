@@ -2,7 +2,6 @@ import { batchAnswers, batchQuery } from "./graphql.js";
 import { Site, Tone, Verdict } from "./model.js";
 import { runPage } from "./links.js";
 
-/** The GraphQL query for the pull requests a search finds, with everything the gates need */
 export const PULLS_QUERY = `query($q: String!) {
   viewer { login }
   search(query: $q, type: ISSUE, first: 50) {
@@ -27,27 +26,20 @@ export const PULLS_QUERY = `query($q: String!) {
   }
 }`;
 
-/** The people the reviewers' picker offers on a repository, past the ones GitHub suggests */
 const CANDIDATES = 100;
 
 /** A check is a CheckRun, from GitHub Actions or an app, or a StatusContext, from a commit status */
 const STATUS_CONTEXT = "StatusContext";
 const COMPLETED = "COMPLETED";
 const DEFAULT_CHECK_NAME = "check";
-/** The permissions on a repository that let the user merge its pull requests */
 const MERGING_PERMISSIONS = Object.freeze(["ADMIN", "MAINTAIN", "WRITE"]);
 const UNKNOWN_REVIEWER = "someone";
-/** The prefix of each pull request's alias in the behind query, as in p0 and p1 */
 const BEHIND_ALIAS = "p";
-/** The prefix of each team's alias in the teams query, as in t0 and t1 */
 const TEAM_ALIAS = "t";
 /** The members read of each team. A person past them is not found in the team, and both stay to chase */
 const TEAM_MEMBERS = 100;
 
-/**
- * GitHub's check conclusions and commit states, as gate tones
- * @type {Lookup<string>}
- */
+/** @type {Lookup<string>} */
 const CHECK_TONES = Object.freeze({
   SUCCESS: Tone.OK, NEUTRAL: Tone.OK, SKIPPED: Tone.OK, CANCELLED: Tone.OK, STALE: Tone.OK,
   FAILURE: Tone.FAILED, TIMED_OUT: Tone.FAILED, STARTUP_FAILURE: Tone.FAILED, ACTION_REQUIRED: Tone.FAILED,
@@ -57,8 +49,7 @@ const CHECK_TONES = Object.freeze({
 });
 
 /**
- * The GraphQL query for how far each pull request's branch is behind its base, with one alias per pull request. A
- * fork's branch lives in another repository, so it is left out. Null when every pull request is a fork
+ * A fork's branch lives in another repository, so it is left out. Null when every pull request is a fork
  * @param {Pull[]} pulls
  */
 export function behindQuery(pulls) {
@@ -107,8 +98,6 @@ function readCheck(context) {
 }
 
 /**
- * The reviewer a review is asked of. A person is named by their name when they gave one, else by their login, which is
- * kept in lower case to find them in a team. A team is named by its name, with its "org/slug" to read its members by
  * @param {any} request
  * @return {Asked[]}
  */
@@ -120,7 +109,6 @@ function readAsked(request) {
 }
 
 /**
- * Whom a pull request asks a review of, from the answer to PULLS_QUERY
  * @param {any} node
  * @return {Asked[]}
  */
@@ -128,17 +116,14 @@ export function askedOf(node) {
   return (node.reviewRequests?.nodes ?? []).flatMap(readAsked);
 }
 
-/**
- * The teams to read the members of: the ones asked beside a person, who may be in them. Each "org/slug" once
- * @param {Asked[][]} asked whom each pull request asks
- */
+/** @param {Asked[][]} asked whom each pull request asks */
 export function teamsToRead(asked) {
   return [...new Set(asked.flatMap((ones) => (ones.some((one) => one.login)
     ? ones.flatMap((one) => (one.team ? [one.team] : [])) : [])))];
 }
 
 /**
- * The GraphQL query for the members of each team, with one alias per team. Null with no team
+ * Null with no team
  * @param {string[]} teams each by its "org/slug"
  */
 export function teamsQuery(teams) {
@@ -169,8 +154,7 @@ export function readTeams(teams, answer) {
 }
 
 /**
- * A pull request that asks a team and someone in it waits on that person: a member's review counts for the team. The
- * team leaves whom to chase, and the person keeps the team's name, for the chase line to say why
+ * GitHub counts a member's review for the team, so someone asked beside their team stands for it
  * @param {Pull} pull
  * @param {Asked[]} asked whom it asks
  * @param {Readonly<Record<string, string[]>>} members each team's members by login in lower case, by "org/slug"
@@ -191,8 +175,7 @@ export function withTeams(pull, asked, members) {
 }
 
 /**
- * How many approvals are still missing. GitHub gives the count only through the branch's protection rule, so it is
- * null for a branch with no rule
+ * GitHub gives the count only through the branch's protection rule, so it is null for a branch with no rule
  * @param {any} node
  * @param {{ state: string }[]} reviews
  */
@@ -203,7 +186,6 @@ function approvalsLeft(node, reviews) {
 }
 
 /**
- * Reads one pull request from the answer to PULLS_QUERY
  * @param {any} node
  * @return {Pull}
  */
@@ -246,8 +228,6 @@ export function readPull(node) {
 }
 
 /**
- * A failed run's jobs and the runs they belong to. Each failed check is named by its page, or by its name when it has
- * no page
  * @param {Pull} pull
  * @return {FailedJobs}
  */
@@ -258,7 +238,6 @@ export function failedGithubJobs(pull) {
 }
 
 /**
- * The REST path to a workflow's last passed runs, whose lengths give how long it takes
  * @param {string} repository "owner/repo"
  * @param {string} workflow its id
  * @param {number} count
@@ -268,7 +247,6 @@ export function passedRunsPath(repository, workflow, count) {
 }
 
 /**
- * How long each run took in ms, from the answer to passedRunsPath
  * @param {any} answer
  * @return {number[]}
  */
@@ -277,11 +255,7 @@ export function runLengths(answer) {
     - Date.parse(run.run_started_at ?? run.created_at));
 }
 
-/**
- * The GraphQL query for whom the reviewers' picker offers on a pull request: the people GitHub suggests, then the
- * people the repository can assign
- * @param {Pull} pull
- */
+/** @param {Pull} pull */
 export function candidatesQuery(pull) {
   return `{ repository(owner: ${JSON.stringify(pull.owner)}, name: ${JSON.stringify(pull.repo)}) {`
     + ` pullRequest(number: ${pull.number}) { suggestedReviewers { reviewer { login name } } }`
@@ -289,7 +263,6 @@ export function candidatesQuery(pull) {
 }
 
 /**
- * The people from the answer to candidatesQuery, the suggested ones first, each once
  * @param {any} answer
  * @return {Reviewer[]}
  */

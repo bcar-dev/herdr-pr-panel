@@ -12,8 +12,7 @@ export function isDark(hex) {
 }
 
 /**
- * A fixed color for the theme's background. It is the dark variant on a dark background and the light variant on a
- * light background. Null when there is no color
+ * Null when there is no color
  * @param {ThemedColor | undefined} pair
  * @param {string} background
  * @return {Color | null}
@@ -24,7 +23,6 @@ export function themed(pair, background) {
 }
 
 /**
- * The color with an alpha, as "#rrggbb" and two hex digits
  * @param {Color} hex
  * @param {number} alpha 0 to 1
  * @return {Color}
@@ -35,7 +33,6 @@ export function withAlpha(hex, alpha) {
 }
 
 /**
- * A color a share of the way from one color to another, as "#rrggbb"
  * @param {string} from
  * @param {string} to
  * @param {number} share 0 to 1

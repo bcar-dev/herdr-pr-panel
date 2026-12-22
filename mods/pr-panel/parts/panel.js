@@ -16,7 +16,6 @@ import { CLEAR, glyph } from "./look.js";
 import { Picker } from "./picker.js";
 import { Reloading } from "./reload.js";
 
-/** The keys the panel handles while it has the keyboard, without a modifier */
 const Key = Object.freeze({ RELOAD: "r", LEGEND: "l", ESCAPE: "escape" });
 const LEFT = "left";
 /**
@@ -24,7 +23,6 @@ const LEFT = "left";
  * edge to match, so the accent edge of focus follows the corner instead of being cut by it
  */
 const SHEET_CORNER = 11;
-/** What the list says when it has no card, and the tooltip of a section's heading */
 const ListWords = Object.freeze({
   UNREADABLE: "Can't read your pull/merge requests",
   NONE: "No open pull/merge request assigned to you",
@@ -33,18 +31,13 @@ const ListWords = Object.freeze({
   HIDE: "Hide {section}",
 });
 
-/**
- * Whether a key came with a modifier. The panel leaves those keys to Herdr
- * @param {any} event
- */
+/** @param {any} event */
 function modified(event) {
   const { control, alt, platform, shift } = event.modifiers ?? {};
   return Boolean(control || alt || platform || shift);
 }
 
-/** The open pull and merge requests assigned to you, by section, or the legend of what their squares mean */
 export class Panel {
-  /** Whether the body shows the legend instead of the cards. The legend's button or the L key opens it */
   legendShown = false;
   /** @type {any} The panel's keyboard focus, taken on a click in it */
   focus;
@@ -69,10 +62,7 @@ export class Panel {
     });
   }
 
-  /**
-   * A reload the user asked for, with the button's look while it runs
-   * @param {Context} context
-   */
+  /** @param {Context} context */
   reloadNow(context) {
     this.reloading.start(() => store.refresh(true), () => Boolean(store.data()?.error), context);
   }
@@ -87,8 +77,6 @@ export class Panel {
   }
 
   /**
-   * R reloads, L shows or hides the legend, Escape disarms a Merge button or hides the legend. While the reviewers'
-   * picker is open, the keys are its field's and Escape closes it
    * @param {any} event
    * @param {Context} context
    */
@@ -107,7 +95,7 @@ export class Panel {
   }
 
   /**
-   * Escape disarms an armed Merge button, else hides the legend. Tells whether it did either
+   * Tells whether it did either
    * @param {Context} context
    * @private
    */
@@ -118,10 +106,7 @@ export class Panel {
     return true;
   }
 
-  /**
-   * Draws the panel with a clear 1 px edge that turns accent while the panel has the keyboard. The R key reloads then
-   * @param {Theme} theme
-   */
+  /** @param {Theme} theme */
   render(theme) {
     const now = Date.now();
     const current = store.data();
@@ -151,7 +136,6 @@ export class Panel {
   }
 
   /**
-   * The cards by section, their shapes while the first list loads, or why there is none
    * @param {Theme} theme
    * @param {StoreData | null} current
    * @param {number} now
@@ -177,8 +161,6 @@ export class Panel {
   }
 
   /**
-   * A section, with its heading, which folds it, then its cards unless folded. A hairline separates it from the section
-   * before, so a folded section still reads as its own
    * @param {Theme} theme
    * @param {{ id: string, label: string, items: Judged[] }} section
    * @param {number} nth
@@ -197,7 +179,6 @@ export class Panel {
   }
 
   /**
-   * A section's heading. The whole row folds the section. Its tooltip hangs from the words, so it centers under them
    * @param {Theme} theme
    * @param {{ id: string, label: string, items: Judged[] }} section
    * @param {boolean} folded

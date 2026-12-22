@@ -14,7 +14,6 @@ import { gitlabOrigin } from "./lib/links.js";
 import { Site, siteOf } from "./lib/model.js";
 
 const SECOND_MS = 1000;
-/** No team read yet */
 export const NO_TEAMS = Object.freeze({ at: 0, members: Object.freeze({}) });
 /** The length stored when the site cannot tell it. The card then shows no time left until the next try */
 const UNKNOWN_LENGTH = 0;
@@ -28,8 +27,8 @@ const UNKNOWN_LENGTH = 0;
  */
 
 /**
- * How far each pull request is behind its base. The count stays unknown when GitHub cannot tell, for a branch deleted
- * since the search or a repository the login cannot compare
+ * The count stays unknown when GitHub cannot tell, for a branch deleted since the search or a repository the login
+ * cannot compare
  * @param {Pull[]} pulls
  */
 async function readBehindCounts(pulls) {
@@ -42,9 +41,8 @@ async function readBehindCounts(pulls) {
 }
 
 /**
- * The members of the teams asked beside a person, from the cache while it is under an hour old and knows each of them,
- * else read again from GitHub together. A team GitHub will not name the members of, for a login without the read:org
- * scope or a team it cannot see, is kept with none, and the team and the person both stay to chase
+ * GitHub does not name the members of a team to a login without the read:org scope, or of a team it cannot see. Such a
+ * team is kept with none, and the team and the person both stay to chase
  * @param {Asked[][]} asked whom each pull request asks
  * @param {TeamCache} cache
  * @return {Promise<TeamCache>} the cache itself when it still holds
@@ -60,8 +58,6 @@ async function learnTeams(asked, cache) {
 }
 
 /**
- * The pull requests GitHub's search finds, with how far each is behind its base, and whom each waits on once the
- * people asked stand for the teams asked they are in
  * @param {Settings} settings
  * @param {TeamCache} [teams] the members of the teams read lately
  * @return {Promise<Reading>}
@@ -79,7 +75,6 @@ export async function readGithub(settings, teams = NO_TEAMS) {
 }
 
 /**
- * The merge requests assigned to you on GitLab
  * @param {Settings} settings
  * @return {Promise<Reading>}
  */
@@ -91,7 +86,6 @@ export async function readGitlab(settings) {
 }
 
 /**
- * Reads one site, keeping what it read last time when it fails now
  * @param {Promise<Reading>} reading
  * @param {string} site
  * @param {StoreData | null} previous
@@ -107,7 +101,6 @@ export async function settle(reading, site, previous) {
 }
 
 /**
- * How long GitLab projects' pipelines take, as the median of each project's last passed merge request pipelines
  * @param {string[]} workflows
  * @param {Settings} settings
  * @return {Promise<Record<string, number>>} each workflow's length in ms, by workflow id
@@ -126,7 +119,6 @@ async function learnGitlabLengths(workflows, settings) {
 }
 
 /**
- * How long a GitHub workflow takes, as the median of its last passed runs
  * @param {string} workflow
  * @param {string} repository
  */
@@ -139,7 +131,6 @@ async function learnGithubLength(workflow, repository) {
 }
 
 /**
- * Learns how long the running workflows take, for those not learned lately, and returns the cache with them
  * @param {Pull[]} pulls
  * @param {LengthCache} cache
  * @param {Settings} settings
@@ -158,8 +149,7 @@ export async function learnDurations(pulls, cache, settings) {
 }
 
 /**
- * The failed jobs of a merge request's pipeline, by their pages, and the pipeline's page. The pipeline's page replaces
- * the jobs when GitLab names none or the query fails
+ * The pipeline's page replaces the jobs when GitLab names none or the query fails
  * @param {Pull} pull
  * @param {Settings} settings
  * @return {Promise<FailedJobs>}
@@ -175,8 +165,6 @@ export async function failedGitlabJobs(pull, settings) {
 }
 
 /**
- * Whom the reviewers' picker offers on a pull request: on GitHub the people it suggests, then the people the
- * repository can assign, and on GitLab the project's members
  * @param {Pull} pull
  * @param {Settings} settings
  * @return {Promise<Reviewer[]>}

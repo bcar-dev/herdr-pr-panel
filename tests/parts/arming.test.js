@@ -19,10 +19,7 @@ beforeEach(() => {
 });
 afterEach(() => clock.stop());
 
-/**
- * Clicks a pull request's Merge button
- * @param {string} url
- */
+/** @param {string} url */
 function press(url) {
   arming.press(url, async () => { merged.push(url); }, context);
 }

@@ -11,10 +11,7 @@ import {
 
 const RUN = "https://github.com/example/storefront/actions/runs/9";
 
-/**
- * The checks read from a pull request whose last commit has these contexts
- * @param {Record<string, unknown>[]} contexts
- */
+/** @param {Record<string, unknown>[]} contexts */
 const checksOf = (contexts) => readPull(githubNode({ commits: withChecks(contexts) })).checks;
 
 test("the search asks for fifty pull requests with what each gate needs", () => {
@@ -98,10 +95,7 @@ test("a reviewer asked is named by their name, else their login, and a team by i
   assert.ok(PULLS_QUERY.includes("combinedSlug"));
 });
 
-/**
- * Whom a pull request asks, from these review requests
- * @param {unknown[]} nodes
- */
+/** @param {unknown[]} nodes */
 const askedIn = (nodes) => askedOf(githubNode({ reviewRequests: { nodes } }));
 
 test("a person asked keeps their login in lower case and a team its org/slug, to tell who is in which team", () => {

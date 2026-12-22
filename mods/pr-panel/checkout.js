@@ -14,9 +14,7 @@ const TRAILING_SLASHES = /\/+$/;
 const SUBMODULE_KEY = /^submodule\.|\.url$/g;
 const GIT_MODULES = ".gitmodules";
 
-/** Which line of a failed command's output says why it failed */
 const Line = Object.freeze({ FIRST: "first", LAST: "last" });
-/** Why a checkout failed, when the command printed nothing */
 const Failure = Object.freeze({
   CLONE: "{tool} repo clone failed",
   FETCH: "git fetch failed",
@@ -30,7 +28,6 @@ function expandHome(path) {
 }
 
 /**
- * The first line a failed command printed, else a fallback
  * @param {{ stderr: string, stdout?: string }} result
  * @param {string} fallback
  * @param {string} [which] one of Line, the line where the command prints its reason
@@ -40,10 +37,6 @@ function failure(result, fallback, which = Line.FIRST) {
   return new Error((which === Line.FIRST ? lines[0] : lines.pop()) || fallback);
 }
 
-/**
- * The folder where Herdr makes worktrees, from worktrees.directory in settings.json, else ~/.herdr/worktrees. An
- * unreadable settings file leaves the default
- */
 async function worktreesFolder() {
   let directory = DEFAULT_WORKTREES;
   try {
@@ -54,7 +47,6 @@ async function worktreesFolder() {
 }
 
 /**
- * Runs a command, answering null when it cannot start
  * @param {string} command
  * @param {string[]} args
  * @param {number} timeout
@@ -78,7 +70,7 @@ export function git(folder, args, timeout = GH_TIMEOUT_MS) {
 }
 
 /**
- * Runs git, answering null when it cannot start
+ * Null when git cannot start
  * @param {string} folder
  * @param {string[]} args
  */
@@ -87,7 +79,6 @@ export function tryGit(folder, args) {
 }
 
 /**
- * Runs git and answers its output when it succeeds, else null
  * @param {string} folder
  * @param {string[]} args
  */
@@ -96,21 +87,14 @@ async function gitOutput(folder, args) {
   return result?.code === 0 ? result.stdout.trim() : null;
 }
 
-/**
- * The sub-folders of a folder, none when it cannot be listed
- * @param {string} parent
- */
+/** @param {string} parent */
 async function subFolders(parent) {
   const path = expandHome(parent);
   const listed = await attempt("ls", ["-1", path], GH_TIMEOUT_MS);
   return listed?.code === 0 ? listed.stdout.split("\n").filter(Boolean).map((name) => `${path}/${name}`) : [];
 }
 
-/**
- * The folders to search for a clone of the repository. They are every terminal's folder, every space's folder on this
- * computer, and the sub-folders of the folders the settings' `repos` names
- * @param {string[]} parents
- */
+/** @param {string[]} parents */
 async function candidateFolders(parents) {
   /** @type {Set<string>} */
   const folders = new Set();
@@ -120,10 +104,7 @@ async function candidateFolders(parents) {
   return [...folders];
 }
 
-/**
- * The repositories the folders are in, by their top folder
- * @param {string[]} folders
- */
+/** @param {string[]} folders */
 async function repositoryRoots(folders) {
   const roots = new Set();
   for (const folder of folders) {
@@ -134,7 +115,6 @@ async function repositoryRoots(folders) {
 }
 
 /**
- * A checked-out submodule of the repository whose remote is the one wanted, else null
  * @param {string} root
  * @param {(url: string) => boolean} wanted
  */
@@ -152,8 +132,6 @@ async function submoduleOf(root, wanted) {
 }
 
 /**
- * Finds a clone of the repository on this computer. A clone is a folder whose git remote `origin` is the repository,
- * or a submodule with that remote in one of those folders' repositories. Null when there is none
  * @param {Pull} pull
  * @param {string[]} parents
  */
@@ -174,7 +152,6 @@ async function findClone(pull, parents) {
 }
 
 /**
- * Clones the repository on the pull request's branch, through gh or glab
  * @param {Pull} pull
  * @param {string} path
  */
@@ -189,7 +166,6 @@ async function cloneFresh(pull, path) {
 }
 
 /**
- * A clone's checkout of the pull request's branch. It is the worktree the clone already has, else a new one at the path
  * @param {Pull} pull
  * @param {string} clone
  * @param {string} path

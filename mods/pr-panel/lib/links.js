@@ -2,7 +2,6 @@ import { Site, siteOf } from "./model.js";
 
 const SITE_NAMES = Object.freeze({ [Site.GITHUB]: "GitHub", [Site.GITLAB]: "GitLab" });
 
-/** The sign before a number, as in "#12" for a pull request and "!491" for a merge request */
 const NUMBER_SIGNS = Object.freeze({ [Site.GITHUB]: "#", [Site.GITLAB]: "!" });
 
 export const GITHUB_HOST = "github.com";
@@ -22,32 +21,25 @@ export function reference(pull) {
   return `${NUMBER_SIGNS[siteOf(pull)]}${pull.number}`;
 }
 
-/**
- * The host a pull request lives on, such as github.com or gitlab.com
- * @param {Pull} pull
- */
+/** @param {Pull} pull */
 export function hostOf(pull) {
   return String(pull.url).match(HOST)?.[1] ?? GITHUB_HOST;
 }
 
 /**
- * The origin of a GitLab page, such as "https://gitlab.example.com". It is gitlab.com's when the page has none
+ * gitlab.com's when the page has none
  * @param {string} url
  */
 export function gitlabOrigin(url) {
   return String(url).match(ORIGIN)?.[0] ?? GITLAB_ORIGIN;
 }
 
-/**
- * The repository's page, from a pull or merge request's page
- * @param {Pull} pull
- */
+/** @param {Pull} pull */
 export function projectUrl(pull) {
   return pull.url.replace(/\/-\/merge_requests\/.*$/, "").replace(/\/pull\/\d+.*$/, "");
 }
 
 /**
- * A GitHub Actions run's page
  * @param {Pull} pull
  * @param {number | string} run
  */
@@ -56,8 +48,6 @@ export function runPage(pull, run) {
 }
 
 /**
- * The pages listing what is assigned to you, one per site you have any on. On GitLab it is the list of merge requests
- * assigned to you on the GitLab they come from. With none on either site, it is GitHub's list
  * @param {Pull[]} pulls
  * @param {string | null | undefined} gitlabLogin
  */
@@ -73,8 +63,7 @@ export function assignedPages(pulls, gitlabLogin) {
 }
 
 /**
- * A remote's project path in lower case, such as "g/sub/r" for "git@gitlab.com:g/sub/r.git" or
- * "https://gitlab.com/g/sub/r". Null when the remote is on another host
+ * In lower case. Null when the remote is on another host
  * @param {string} url
  * @param {string} host such as github.com or gitlab.com
  */

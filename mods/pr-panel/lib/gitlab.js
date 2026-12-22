@@ -2,7 +2,6 @@ import { batchAnswers, batchQuery } from "./graphql.js";
 import { Decision, Mergeable, MergeState, Site, Tone, Verdict } from "./model.js";
 import { gitlabOrigin } from "./links.js";
 
-/** GitLab's GraphQL query for the merge requests assigned to you, with everything the gates need */
 export const GITLAB_QUERY = `{
   currentUser {
     username
@@ -20,21 +19,16 @@ export const GITLAB_QUERY = `{
   }
 }`;
 
-/** A reviewer's state on a merge request */
 const ReviewState = Object.freeze({
   APPROVED: "APPROVED", REQUESTED_CHANGES: "REQUESTED_CHANGES", UNREVIEWED: "UNREVIEWED",
 });
 
-/**
- * The reviewer states that are a verdict, as a pull request's review states
- * @type {Lookup<string>}
- */
+/** @type {Lookup<string>} */
 const VERDICTS = Object.freeze({
   [ReviewState.APPROVED]: Verdict.APPROVED,
   [ReviewState.REQUESTED_CHANGES]: Verdict.CHANGES_REQUESTED,
 });
 
-/** What GitLab reports about whether a merge request merges */
 const MergeStatus = Object.freeze({
   CONFLICT: "CONFLICT", NEED_REBASE: "NEED_REBASE", BLOCKED_STATUS: "BLOCKED_STATUS",
   REQUESTED_CHANGES: "REQUESTED_CHANGES",
@@ -46,8 +40,7 @@ const PipelineStatus = Object.freeze({
 });
 
 /**
- * A pipeline's status as a gate tone. A pipeline paused on a manual job has passed what runs by itself. Any other
- * status runs
+ * A pipeline paused on a manual job has passed what runs by itself
  * @type {Lookup<string>}
  */
 const PIPELINE_TONES = Object.freeze({
@@ -58,26 +51,19 @@ const PIPELINE_TONES = Object.freeze({
 /** The type of the approval rule any member may approve, which GitLab leaves out of a reviewer's own rules */
 const ANY_APPROVER = "ANY_APPROVER";
 
-/** The members the reviewers' picker offers on a project */
 const CANDIDATES = 100;
 
-/** The name of a merge request's one check, its head pipeline */
 const PIPELINE_CHECK = "pipeline";
-/** The prefix of a workflow id that stands for a project's pipelines, followed by the project's path */
 const WORKFLOW_PREFIX = "gitlab:";
-/** The prefix of the aliases in the durations query, as in d0 and d1 */
 const DURATIONS_ALIAS = "d";
 
-/**
- * The workflow id of a project's pipelines
- * @param {string} fullPath
- */
+/** @param {string} fullPath */
 export function gitlabWorkflow(fullPath) {
   return `${WORKFLOW_PREFIX}${fullPath}`;
 }
 
 /**
- * The project whose pipelines a workflow id stands for. Null for a GitHub workflow
+ * Null for a GitHub workflow
  * @param {string} workflow
  */
 export function workflowProject(workflow) {
@@ -85,7 +71,6 @@ export function workflowProject(workflow) {
 }
 
 /**
- * The reviewers, each with whether they may approve one of the rules not approved yet
  * @param {any} node
  * @return {{ login: string, name: string, bot: boolean, state: string, open: boolean }[]}
  */
@@ -101,8 +86,6 @@ function readReviewers(node) {
 }
 
 /**
- * Whom the approvals left wait on: the groups and people of each approval rule not approved yet. A rule anyone may
- * approve names nobody
  * @param {any[]} rules the rules not approved yet
  * @return {string[]}
  */
@@ -114,8 +97,8 @@ function readApprovers(rules) {
 }
 
 /**
- * Whether the branch merges. GitLab checks a merge only when asked, so an unchecked merge counts as clean unless GitLab
- * already knows of a conflict
+ * GitLab checks a merge only when asked, so an unchecked merge counts as clean unless GitLab already knows of a
+ * conflict
  * @param {any} node
  */
 function mergeableOf(node) {
@@ -124,8 +107,8 @@ function mergeableOf(node) {
 }
 
 /**
- * How the branch stands. It is behind only when the project merges fast-forward and so needs a rebase, since a merge
- * commit accepts a diverged branch
+ * Behind only when the project merges fast-forward and so needs a rebase, since a merge commit accepts a diverged
+ * branch
  * @param {any} node
  */
 function mergeStateOf(node) {
@@ -154,9 +137,6 @@ function readPipeline(node, fullPath) {
 }
 
 /**
- * Reads one merge request from the answer to GITLAB_QUERY, in a pull request's shape. It waits on reviewers when the
- * rules require approvals, or, with no rule, when reviewers were asked and nobody approved yet. Approvals left chase
- * only the reviewers who may approve a rule not approved yet, everyone when that rule is anyone's
  * @param {any} node
  * @return {Pull}
  */
@@ -207,7 +187,6 @@ export function readMergeRequest(node) {
 }
 
 /**
- * The query for a pipeline's failed jobs
  * @param {string} fullPath the project's path, such as "group/app"
  * @param {string} id the pipeline's global id, such as "gid://gitlab/Ci::Pipeline/12"
  */
@@ -217,7 +196,7 @@ export function failedJobsQuery(fullPath, id) {
 }
 
 /**
- * The failed jobs' pages from the answer to failedJobsQuery, leaving out the jobs allowed to fail
+ * Leaves out the jobs allowed to fail
  * @param {any} answer
  * @param {string} origin such as "https://gitlab.com"
  * @return {string[]}
@@ -229,7 +208,7 @@ export function readFailedJobs(answer, origin) {
 }
 
 /**
- * The query for how long each project's last passed merge request pipelines took. Null with no project
+ * Null with no project
  * @param {string[]} projects their paths
  * @param {number} count pipelines per project
  */
@@ -239,7 +218,7 @@ export function pipelineDurationsQuery(projects, count) {
 }
 
 /**
- * Each project's pipeline lengths, in seconds, from the answer to pipelineDurationsQuery, in the projects' order
+ * In seconds, in the projects' order
  * @param {any} answer
  * @param {string[]} projects
  * @return {number[][]}
@@ -249,17 +228,13 @@ export function readPipelineDurations(answer, projects) {
     .map((/** @type {any} */ pipeline) => pipeline.duration));
 }
 
-/**
- * The query for whom the reviewers' picker offers on a merge request: the project's members
- * @param {Pull} pull
- */
+/** @param {Pull} pull */
 export function gitlabCandidatesQuery(pull) {
   return `{ project(fullPath: ${JSON.stringify(pull.nameWithOwner)}) {`
     + ` projectMembers(first: ${CANDIDATES}) { nodes { user { username name bot } } } } }`;
 }
 
 /**
- * The members from the answer to gitlabCandidatesQuery, a bot account as a group
  * @param {any} answer
  * @return {Reviewer[]}
  */

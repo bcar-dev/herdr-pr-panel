@@ -1,4 +1,3 @@
-/** The nouns a text counts, in the singular, for `plural` */
 export const Noun = Object.freeze({
   APPROVAL: "approval",
   CHECK: "check",
@@ -8,10 +7,8 @@ export const Noun = Object.freeze({
   UNRESOLVED_THREAD: "unresolved thread",
 });
 
-/** Whom a review was asked of, when the site does not say */
 export const SOMEONE = "a reviewer";
 
-/** The branch gate's square and tooltip. Each `{name}` in these texts is filled in with `fill` from lib/format.js */
 export const BranchWords = Object.freeze({
   CONFLICT: "Conflict",
   CONFLICT_TIP: "Conflicts with {base}\nClick to start an agent that rebases and resolves them",
@@ -25,7 +22,6 @@ export const BranchWords = Object.freeze({
   UP_TO_DATE_TIP: "Up to date with {base}",
 });
 
-/** The checks gate's square and tooltip. GitHub has checks, and GitLab a pipeline */
 export const ChecksWords = Object.freeze({
   FAILED: "Failed",
   FAILED_PIPELINE_TIP: "The pipeline failed\nClick to start an agent that fixes it",
@@ -44,7 +40,6 @@ export const ChecksWords = Object.freeze({
   NONE_TIP: "No checks ran",
 });
 
-/** The reviews gate's square and tooltip */
 export const ReviewsWords = Object.freeze({
   CHANGES: "Changes",
   CHANGES_TIP: "Changes requested by {people}",
@@ -63,7 +58,6 @@ export const ReviewsWords = Object.freeze({
   PICK: "Click to choose the reviewers",
 });
 
-/** The threads gate's square and tooltip */
 export const ThreadsWords = Object.freeze({
   OPEN: "{count} open",
   RESOLVED: "Resolved",
@@ -72,7 +66,6 @@ export const ThreadsWords = Object.freeze({
   NONE_TIP: "No review threads",
 });
 
-/** The few words a card's status says of the gate that blocks it, or of a card no gate blocks */
 export const StatusWords = Object.freeze({
   CHECKS: "Checks",
   PIPELINE: "Pipeline",
@@ -92,7 +85,6 @@ export const StatusWords = Object.freeze({
   READY: "Ready to merge",
 });
 
-/** The top-bar button's tooltip */
 export const SummaryWords = Object.freeze({
   HEADING: "Pull/Merge requests:",
   NOTHING_ASSIGNED: "No open pull/merge request assigned to you",

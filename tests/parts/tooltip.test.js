@@ -4,10 +4,7 @@ import { keycap, tooltip } from "../../mods/pr-panel/parts/tooltip.js";
 import { THEME } from "../fixtures/theme.js";
 import { last, texts } from "../fixtures/tree.js";
 
-/**
- * A tooltip's card and the box inside it
- * @param {{ label: string, caps?: string[], rows?: { label: string, count: number }[], onBar?: boolean }} tip
- */
+/** @param {{ label: string, caps?: string[], rows?: { label: string, count: number }[], onBar?: boolean }} tip */
 function draw({ label, caps = [], rows = [], onBar = false }) {
   const card = /** @type {any} */ (tooltip(THEME, { label, caps, rows, onBar }));
   return { card, box: card.$children[0] };

@@ -13,10 +13,8 @@ import { elements, handles, idStart, ids, texts } from "../fixtures/tree.js";
 
 const drawn = /** @type {any} */ (legendView(THEME, new Cards(new Hints()), NOW));
 const shown = texts(drawn);
-/** The branch looks' rows, by their place */
 const BRANCH_LOOK = fill(CardKey.LEGEND_LOOK, { kind: GateKind.BRANCH });
 /**
- * The id of a branch look's square in the legend
  * @param {number} at the look's place
  * @param {string} square one of LegendSquare
  */

@@ -14,15 +14,10 @@ import {
   MERGE_SHA, NOW, PIPELINE_ID, gitlabPull, mergeRequestNode,
 } from "../fixtures/pulls.js";
 
-/** The line every reviews tooltip ends with */
 const PICK = `\n${ReviewsWords.PICK}`;
-/**
- * A merge request's head pipeline as GitLab answers it, with these overrides
- * @param {Record<string, unknown>} overrides
- */
+/** @param {Record<string, unknown>} overrides */
 const pipeline = (overrides) => ({ ...mergeRequestNode().headPipeline, ...overrides });
 /**
- * A merge request's reviewer as GitLab answers them
  * @param {string} username
  * @param {string} reviewState
  * @param {string} [name]
@@ -165,7 +160,6 @@ test("the groups or people of the approval rules left name whom the approvals wa
 
 test("approvals left chase only the reviewers who may approve a rule not approved yet, or anyone's rule", () => {
   /**
-   * An unreviewed reviewer, with whether each rule they may approve is approved
    * @param {string} username
    * @param {boolean[]} rules
    */

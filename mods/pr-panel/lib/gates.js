@@ -12,10 +12,7 @@ import {
 
 const LINE_BREAK = "\n";
 
-/**
- * What a card says when no gate blocks it, by its state. A card in any other state is ready
- * @type {Lookup<string>}
- */
+/** @type {Lookup<string>} */
 const RESTING_LINES = Object.freeze({
   [State.DRAFT]: StatusWords.DRAFT,
   [State.BLOCKED]: StatusWords.BLOCKED,
@@ -47,7 +44,6 @@ function branchGate(pull) {
 }
 
 /**
- * The checks gate when some checks failed. A click starts an agent that fixes them
  * @param {Pull} pull
  * @param {Check[]} failed
  * @return {Gate}
@@ -61,7 +57,6 @@ function failedGate(pull, failed) {
 }
 
 /**
- * The checks gate while some checks run, with the time left when past runs give it
  * @param {Pull} pull
  * @param {Check[]} running
  * @param {Record<string, number>} durations
@@ -78,8 +73,7 @@ function runningGate(pull, running, durations, now) {
 }
 
 /**
- * The checks gate once the checks passed. A GitLab pipeline waiting on a manual job has passed, since the manual job is
- * a choice and not a check
+ * A GitLab pipeline waiting on a manual job has passed, since the manual job is a choice and not a check
  * @param {Pull} pull
  * @return {Gate}
  */
@@ -113,7 +107,6 @@ function checksGate(pull, durations, now) {
 }
 
 /**
- * A reviewer to chase, with the teams asked that they stand for, as in "john (Backend)"
  * @param {Pull} pull
  * @param {string} name
  */
@@ -123,10 +116,6 @@ function chasedName(pull, name) {
 }
 
 /**
- * The reviews gate while it waits on reviewers. Its tooltip has a line for what is left and from whom, a line for whom
- * to chase and a line for who approved already. The chase line names everyone, since the card's circles show two or
- * three, each person with the teams asked that they stand for. With nobody to chase, it asks for a reviewer unless the
- * rules already name whom the approvals wait on
  * @param {Pull} pull
  * @param {string[]} approved
  * @return {Gate}
@@ -148,7 +137,6 @@ function waitingGate(pull, approved) {
 }
 
 /**
- * The reviews gate. A click on it opens the reviewers' picker, and its tooltip ends saying so
  * @param {Pull} pull
  * @return {Gate}
  */
@@ -197,8 +185,6 @@ function threadsGate(pull) {
 }
 
 /**
- * Every state the card has. Each blocking tone among its gates gives one, and a draft has its own. A card with neither
- * is blocked by a rule or ready
  * @param {Pull} pull
  * @param {Set<string>} tones
  */
@@ -211,8 +197,6 @@ function cardStates(pull, tones) {
 }
 
 /**
- * The card's section. A draft is not yours to act on yet, unless its branch conflicts or falls behind. A card that
- * waits on reviewers with nothing for you to fix goes to the reviewers to chase, whatever else still runs
  * @param {Pull} pull
  * @param {string} state
  * @param {Set<string>} tones
@@ -224,8 +208,7 @@ function sectionOf(pull, state, tones) {
 }
 
 /**
- * The pull request's four gates, the state its card shows, its section, and the index of the gate that state lights, or
- * -1 for none
+ * `lit` is the index of the gate that gives the card its state, or -1 for none
  * @param {Pull} pull
  * @param {Record<string, number>} durations
  * @param {number} now
@@ -243,8 +226,6 @@ export function judge(pull, durations, now) {
 }
 
 /**
- * What a card's status says of a review that waits, before its words are filled in: who it waits on, with their faces,
- * else whom the rules name, else that nobody was asked. The legend tells its waiting looks apart by it
  * @param {Pull} pull
  * @param {Gate} gate
  */
@@ -254,7 +235,6 @@ export function waitingLine(pull, gate) {
 }
 
 /**
- * The few words a card's status says of the gate that blocks it
  * @param {Pull} pull
  * @param {Gate} gate
  */
@@ -275,9 +255,7 @@ function gateLine(pull, gate) {
 }
 
 /**
- * The line a card shows after its four gates, saying what blocks it in a few words or that it is ready. `gate` is the
- * index of the gate the line is about, or -1 for none, and the line takes that gate's click and tooltip. `people` are
- * the reviewers a review waits on
+ * `gate` is the index of the gate the line is about, or -1 for none
  * @param {Judged} item
  * @return {{ text: string, gate: number, people?: string[] }}
  */
@@ -290,7 +268,6 @@ export function status(item) {
 }
 
 /**
- * The pull requests by section, the most urgent first in each, then the most recently updated
  * @param {Judged[]} judged
  * @return {{ id: string, label: string, items: Judged[] }[]}
  */
@@ -303,8 +280,8 @@ export function sections(judged) {
 }
 
 /**
- * The pull requests ready to merge now that were not ready at the last read. There are none at the first read, when
- * `before` is null, so a pull request already ready when Herdr started does not count as new
+ * None at the first read, when `before` is null, so a pull request already ready when Herdr started does not count as
+ * new
  * @param {string[] | null} before the urls ready at the last read
  * @param {string[]} now the urls ready now
  */
@@ -314,10 +291,7 @@ export function turnedReady(before, now) {
   return now.filter((url) => !known.has(url));
 }
 
-/**
- * What the top-bar button shows
- * @param {Judged[]} judged
- */
+/** @param {Judged[]} judged */
 export function summary(judged) {
   const count = (/** @type {string} */ section) => judged.filter((item) => item.section === section).length;
   const rows = SECTIONS.map(({ id, label }) => ({ label, count: count(id) })).filter((row) => row.count > 0);

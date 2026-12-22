@@ -13,7 +13,6 @@ import { paint } from "./look.js";
 
 const LEFT = "left";
 const RESIZE = "layout.resize";
-/** The button's tooltip before the first read ends, and after a read fails */
 const Tips = Object.freeze({
   READING: "Reading your pull/merge requests",
   FAILED: "Pull/Merge requests: {error}",
@@ -30,7 +29,6 @@ function buttonProps() {
 }
 
 /**
- * The count the button shows and its color. It counts the pull requests that need you, else those ready to merge
  * @param {Theme} theme
  * @param {ReturnType<typeof summary>} counts
  */
@@ -40,31 +38,25 @@ function badge(theme, counts) {
   return { count: 0, color: theme.foreground };
 }
 
-/** The top-bar button that shows and hides the panel, with how many pull requests need you */
 export class PanelButton {
-  /** The width last asked of the button's block @private */
+  /** @private */
   blockWidth = 0;
   /** @private */
   hints = new Hints({ onBar: true });
-  /** Whether the button was last drawn glowing @private */
+  /** @private */
   drawnGlow = false;
 
   constructor() {
     dock.register();
   }
 
-  /**
-   * Whether the glow started or ended since the button was drawn. The mod's timer then draws it again, since nothing
-   * else redraws it
-   * @param {number} now
-   */
+  /** @param {number} now */
   glowChanged(now) {
     return (store.glowUntil() > now) !== this.drawnGlow;
   }
 
   /**
-   * Sets the width of the button's block. A layout block keeps the width the layout gives it, so the button sets its
-   * own and stays flush with its neighbors whatever its count
+   * A layout block keeps the width the layout gives it, so the button sets its own
    * @param {number} width window pixels
    * @private
    */
@@ -100,8 +92,7 @@ export class PanelButton {
   }
 
   /**
-   * The button, with the icon and its count. A set width centers them, with no side padding. The bar around the button
-   * drags the window, so the button stops its presses from reaching the bar
+   * The bar around the button drags the window, so the button stops its presses from reaching the bar
    * @param {Theme} theme
    * @param {StoreData | null} current
    * @param {ReturnType<typeof summary>} counts

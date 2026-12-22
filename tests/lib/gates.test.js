@@ -8,22 +8,17 @@ import {
   NOW, check, checkRun, githubPull, gitlabPull, mergeRequestNode, withChecks,
 } from "../fixtures/pulls.js";
 
-/** The line every reviews tooltip ends with */
 const PICK = `\n${ReviewsWords.PICK}`;
 const MINUTE = 60_000;
 const WAITING = { reviewDecision: "REVIEW_REQUIRED", latestOpinionatedReviews: { nodes: [] } };
 
 /**
- * A GitHub pull request judged, from a search node with these overrides
  * @param {Record<string, unknown>} [overrides]
  * @param {Partial<Pull>} [read]
  * @param {Record<string, number>} [durations]
  */
 const judged = (overrides = {}, read = {}, durations = {}) => judge(githubPull(overrides, read), durations, NOW);
-/**
- * A GitLab merge request judged, from a node with these overrides
- * @param {Record<string, unknown>} [overrides]
- */
+/** @param {Record<string, unknown>} [overrides] */
 const judgedMerge = (overrides = {}) => judge(gitlabPull(overrides), {}, NOW);
 /** @param {Judged} item @param {string} kind */
 const gateOf = (item, kind) => /** @type {Gate} */ (item.gates.find((gate) => gate.kind === kind));

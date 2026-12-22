@@ -1,7 +1,6 @@
 const realNow = Date.now;
 let now = 0;
 
-/** A clock the tests move. While it runs, Date.now reads it */
 export const clock = {
   /** @param {number} [at] */
   start(at = 1_000_000) {
@@ -17,10 +16,6 @@ export const clock = {
   },
 };
 
-/**
- * A stand-in for the context Herdr gives a view. It counts its notifications and stopped events, keeps what it spawns
- * and the timers set on it, and runs a timer once the test's clock reaches it
- */
 export function fakeContext() {
   /** @type {any} */
   const context = {
@@ -45,10 +40,7 @@ export function fakeContext() {
     focus_handle() {
       return { focused: 0, focus() { this.focused += 1; } };
     },
-    /**
-     * Moves the clock on and runs the timers it reached, the earliest first
-     * @param {number} ms
-     */
+    /** @param {number} ms */
     wait(ms) {
       clock.advance(ms);
       for (;;) {
@@ -59,7 +51,6 @@ export function fakeContext() {
         due.run(context);
       }
     },
-    /** Waits for everything spawned to end, the work spawned meanwhile too */
     async settle() {
       for (let nth = 0; nth < context.spawned.length; nth += 1) await context.spawned[nth];
     },

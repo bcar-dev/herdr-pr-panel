@@ -3,12 +3,7 @@ import { GateKind, State, Tone, Work } from "./model.js";
 import { samples } from "./samples.js";
 import { StatusWords } from "./words.js";
 
-/**
- * Each gate's looks in the legend, in order. A look has a tone, the work under way on the branch in `work`, and for a
- * review that waits what the card's status says in `line`, before its words are filled in. The legend draws each look
- * from a sample card that has it, with the cards' own drawing
- * @type {{ label: string, kind: string, looks: Look[] }[]}
- */
+/** @type {{ label: string, kind: string, looks: Look[] }[]} */
 export const LEGEND = [
   { label: "Branch", kind: GateKind.BRANCH, looks: [
     { tone: Tone.OK, name: "Up to date" },
@@ -40,20 +35,15 @@ export const LEGEND = [
   ] },
 ];
 
-/** The states that no gate gives. The legend shows a whole card's line for each */
 export const LEGEND_STATES = Object.freeze([State.READY, State.DRAFT, State.BLOCKED]);
 
-/**
- * The sample cards the legend is drawn from, judged, and the work under way on some of them
- * @param {number} now
- */
+/** @param {number} now */
 export function legendCards(now) {
   const sample = samples(now);
   return { judged: sample.pulls.map((pull) => judge(pull, sample.durations, now)), work: sample.work };
 }
 
 /**
- * The first card with a look, and the index of its gate, preferring one where that gate blocks the card
  * @param {Judged[]} judged
  * @param {Record<string, string>} work the work under way on each pull request, by url
  * @param {string} kind
@@ -72,7 +62,6 @@ export function findLook(judged, work, kind, look) {
 }
 
 /**
- * The first card in a state that no gate blocks
  * @param {Judged[]} judged
  * @param {string} state
  */

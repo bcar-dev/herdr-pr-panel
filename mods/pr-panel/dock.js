@@ -27,7 +27,7 @@ export function toggle() {
   else show();
 }
 
-/** Adds the panel to the tab bar's list of side panels, which it restores per space */
+/** Herdr restores the side panels in this list per space */
 export function register() {
   const panels = /** @type {string[]} */ (shared(PANELS)) ?? DEFAULT_PANELS;
   if (!panels.includes(SLOT)) setShared(PANELS, [...panels, SLOT]);

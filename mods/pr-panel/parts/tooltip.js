@@ -1,7 +1,6 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 
-/** The tooltip's measures, in pixels */
 const Look = Object.freeze({
   COUNT_GAP: 16, GAP: 6, LINE_HEIGHT: 26, PADDING_X: 9, PADDING_Y: 5, LINE_GAP: 2, MAX_WIDTH: 300, RADIUS: 8, TEXT: 12,
   CAPS_LEAD: 5, CAPS_GAP: 4, CAP_SIZE: 20, CAP_PADDING: 5, CAP_RADIUS: 5, CAP_TEXT: 11,
@@ -10,7 +9,6 @@ const BULLET = "• ";
 const LINE_BREAK = "\n";
 
 /**
- * A key, drawn in a tooltip or in a text that names it
  * @param {Theme} theme
  * @param {string} key
  */
@@ -33,7 +31,6 @@ export function keycap(theme, key) {
 }
 
 /**
- * A heading over a list whose counts line up on the right
  * @param {string} label
  * @param {{ label: string, count: number }[]} rows
  */
@@ -49,7 +46,6 @@ function listBox(label, rows) {
 }
 
 /**
- * One line, with the keys at its end. A longer text wraps
  * @param {Theme} theme
  * @param {string} label
  * @param {string[]} caps
@@ -76,8 +72,7 @@ function linesBox(lines) {
 }
 
 /**
- * The tooltip's card, below its control. It has one line with its keys, a line for each line of a longer text, or a
- * heading over rows. The gap above belongs to the card, since the popup pins the card's top to the control's bottom
+ * The gap above belongs to the card, since the popup pins the card's top to the control's bottom
  * @param {Theme} theme
  * @param {{ label: string, caps: string[], rows: { label: string, count: number }[], onBar: boolean }} tip `onBar` is
  *   for a top-bar button's tooltip, on the background's color

@@ -9,9 +9,7 @@ import { glyph, paint } from "./look.js";
 import { reloadButton } from "./reload.js";
 
 const LEFT = "left";
-/** The keys for the header's buttons, as their tooltips show them */
 export const Shortcut = Object.freeze({ RELOAD: "R", LEGEND: "L", BACK: "Esc" });
-/** The header's tooltips */
 const Tips = Object.freeze({
   HOME_BOTH: "Open what is assigned to you on GitHub and GitLab",
   HOME_GITHUB: "Open your assigned pull requests on GitHub",
@@ -23,23 +21,16 @@ const Tips = Object.freeze({
 });
 const Padding = Object.freeze({ HOME: 8, START: 8, END: 14 });
 
-/**
- * The tooltip of the panel's name, which opens what is assigned to you
- * @param {string[]} pages
- */
+/** @param {string[]} pages */
 function homeTip(pages) {
   if (pages.length > 1) return Tips.HOME_BOTH;
   return pages[0].includes(GITHUB_HOST) ? Tips.HOME_GITHUB : Tips.HOME_GITLAB;
 }
 
-/**
- * The panel's header. It has the panel's name, which opens what is assigned to you, then a warning when the last read
- * failed, the legend's button and the reload button
- */
 export class Header {
-  /** Whether the pointer is on the reload button, which brightens its arrows @private */
+  /** @private */
   reloadHovered = false;
-  /** Whether the pointer is on the legend's button, which brightens its book @private */
+  /** @private */
   legendHovered = false;
 
   /**
@@ -119,7 +110,6 @@ export class Header {
   }
 
   /**
-   * Hides the tooltip on a press of a header button, and stops the press from reaching the panel
    * @param {Context} context
    * @private
    */
@@ -148,7 +138,6 @@ export class Header {
   }
 
   /**
-   * The legend's button. Its book icon brightens under the pointer and while the legend shows
    * @param {Theme} theme
    * @param {boolean} legendShown
    * @private

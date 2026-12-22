@@ -5,7 +5,6 @@ export const MOD = "pr-panel";
 /** The panel's block id in the side panel's stack, `panel-body`, and its name in the tab bar's list of panels */
 export const SLOT = "pull-requests";
 export const NAME = "Pull/Merge requests";
-/** The button's block id, unless its props name another */
 export const DEFAULT_BUTTON_BLOCK = "pr-panel-button";
 
 /** The icons in icons/. Each is Lucide's, except progress and passed */
@@ -38,10 +37,7 @@ export function icon(name) {
   return `mods/${MOD}/icons/${name}.svg`;
 }
 
-/**
- * The button's glow after a pull request turns ready to merge, as green discs that breathe. The discs ring the icon's
- * visible 16 px, since a Lucide icon draws in 20 of its 24 units
- */
+/** The discs ring the icon's visible 16 px, since a Lucide icon draws in 20 of its 24 units */
 export const Halo = Object.freeze({
   COLORS: /** @type {readonly Color[]} */ (Object.freeze(["#ffffff", "#d7f5a8", "#addb67", "#6fdc7d", "#30d158"])),
   ALPHA: "1a",
@@ -50,14 +46,10 @@ export const Halo = Object.freeze({
 });
 
 export const REFRESH_MS = 60_000;
-/** How often the list is read while a check runs or work is under way */
 export const FAST_REFRESH_MS = 15_000;
 export const TICK_MS = 5_000;
-/** How often the button checks whether its glow starts or ends */
 export const GLOW_TICK_MS = 1_000;
-/** How long a workflow's median length is trusted */
 export const DURATION_TTL_MS = 30 * 60_000;
-/** How long a team's members are trusted, or that GitHub would not name them */
 export const TEAMS_TTL_MS = 60 * 60_000;
 export const GH_TIMEOUT_MS = 30_000;
 export const CLONE_TIMEOUT_MS = 600_000;
@@ -70,10 +62,7 @@ export const Size = Object.freeze({
   GATE: 20, SECTION: 32, ICON_BUTTON: 26, FACE: 16, FACE_OVERLAP: 3,
 });
 
-/**
- * The fixed colors, the same in every theme. Each has a variant for dark themes and one darkened to a 3:1 contrast on a
- * light background. A conflict is orange and a branch that only needs a rebase is yellow
- */
+/** Each light variant is darkened to a 3:1 contrast on a light background */
 export const Palette = Object.freeze({
   CONFLICT: Object.freeze({ dark: "#ff8a1f", light: "#c25e00" }),
   BEHIND: Object.freeze({ dark: "#ffd60a", light: "#9a7600" }),
@@ -81,16 +70,11 @@ export const Palette = Object.freeze({
   CHANGES: Object.freeze({ dark: "#f78c6c", light: "#c4572f" }),
   THREADS: Object.freeze({ dark: "#82aaff", light: "#3f6fd8" }),
   READY: Object.freeze({ dark: "#30d158", light: "#1f8f43" }),
-  /** A review nobody was asked for, which is yours to ask */
   UNASKED: Object.freeze({ dark: "#c792ea", light: "#8844ae" }),
-  /** The button's count of what needs you */
   NEEDS: Object.freeze({ dark: "#addb67", light: "#5f8c00" }),
 });
 
-/**
- * The color of each tone that has one of its own. The other tones take the theme's colors
- * @type {Lookup<ThemedColor>}
- */
+/** @type {Lookup<ThemedColor>} */
 export const TONE_COLORS = Object.freeze({
   [Tone.CONFLICT]: Palette.CONFLICT,
   [Tone.BEHIND]: Palette.BEHIND,

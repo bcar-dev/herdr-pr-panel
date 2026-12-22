@@ -29,20 +29,18 @@ const headingId = (section) => fill(ElementId.SECTION, { section });
 const READY_HEADING = headingId(Section.READY);
 
 /**
- * A key press, with the modifiers held
  * @param {string} key
  * @param {Record<string, boolean>} [modifiers]
  */
 const press = (key, modifiers) => ({ key, modifiers });
 /** @param {Panel} panel */
 const draw = (panel) => /** @type {any} */ (panel.render(THEME));
-/** The ids of a drawn panel's cards @param {any} drawn */
+/** @param {any} drawn */
 const cardIds = (drawn) => ids(drawn).filter((id) => id.startsWith(idStart(ElementId.CARD)));
-/** The ids of a drawn panel's section headings, each its section's first row @param {any} drawn */
+/** @param {any} drawn */
 const headings = (drawn) => byId(drawn, ElementId.LIST).$children
   .map((/** @type {any} */ section) => section.$children[0].$id);
 /**
- * What a section heading's tooltip says, which hangs from its words
  * @param {Panel} panel
  * @param {string} section one of Section
  */

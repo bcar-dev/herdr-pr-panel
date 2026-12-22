@@ -5,24 +5,14 @@ import { Site, State, Tone } from "./lib/model.js";
 import { findNode, parseSettings } from "./lib/settings.js";
 import { NO_TEAMS, learnDurations, readGithub, readGitlab, settle } from "./sources.js";
 
-/**
- * The keys of what the button and the panel share in Herdr's shared state. Whichever copy is running keeps it up to
- * date, and a new copy, such as the panel shown for the first time, draws it at once
- */
+/** The button and the panel are two copies of the mod, which share these through Herdr's shared state */
 const Key = Object.freeze({
-  /** The pull requests last read, when they were read, and the logins they were read with */
   DATA: "pr-panel/data",
-  /** Each workflow's median length and when it was learned, by workflow id */
   DURATIONS: "pr-panel/durations",
-  /** The members of the GitHub teams asked beside a person, by "org/slug", and when they were read together */
   TEAMS: "pr-panel/teams",
-  /** The work under way on each pull request, by url: what it is, and when the copy doing it last renewed its mark */
   WORK: "pr-panel/busy",
-  /** When a copy started reading, so the other does not read at the same time */
   FETCHING: "pr-panel/fetching",
-  /** The urls ready to merge at the last read */
   READY: "pr-panel/ready",
-  /** Until when the button glows */
   GLOW_UNTIL: "pr-panel/glow-until",
 });
 
@@ -34,10 +24,7 @@ const FETCH_STALE_MS = 2 * GH_TIMEOUT_MS;
  */
 const WORK_STALE_MS = 3 * TICK_MS;
 
-/**
- * The work this copy has under way, one of Work, by url. Each tick renews these marks in the shared state
- * @type {Map<string, string>}
- */
+/** @type {Map<string, string>} */
 const ownWork = new Map();
 const SECOND_MS = 1000;
 const ERROR_SEPARATOR = ". ";
@@ -64,8 +51,7 @@ export function durations() {
 }
 
 /**
- * The work marks that the copies doing the work still renew, by url. A mark stored without its time, by an older
- * version of the mod, counts as ended
+ * A mark stored without its time, by an older version of the mod, counts as ended
  * @return {Record<string, WorkMark>}
  */
 function liveMarks() {
@@ -93,7 +79,6 @@ export function setWork(url, what) {
   setShared(Key.WORK, marks);
 }
 
-/** Renews the marks of the work this copy has under way, so the other copy keeps showing it. Each tick calls it */
 export function renewWork() {
   if (!ownWork.size) return;
   const marks = liveMarks();
@@ -104,7 +89,6 @@ export function renewWork() {
   setShared(Key.WORK, marks);
 }
 
-/** The time in ms until which the button glows, after a pull request turned ready to merge */
 export function glowUntil() {
   return Number(shared(Key.GLOW_UNTIL) ?? 0);
 }
@@ -113,32 +97,24 @@ export function isFetching() {
   return Date.now() - Number(shared(Key.FETCHING) ?? 0) < FETCH_STALE_MS;
 }
 
-/**
- * The settings, from the panel block's props, so the button and the panel read the same ones
- * @return {Settings}
- */
+/** @return {Settings} */
 export function readSettings() {
   const node = findNode(layout(), SLOT);
   return parseSettings(node?.content?.props ?? {});
 }
 
-/**
- * How long the list stays fresh. It is shorter while a check runs or work is under way
- * @param {StoreData} current
- */
+/** @param {StoreData} current */
 function freshFor(current) {
   const running = current.pulls.some((pull) => pull.checks.some((check) => check.tone === Tone.RUNNING));
   return running || Object.keys(work()).length ? FAST_REFRESH_MS : REFRESH_MS;
 }
 
-/** Whether the list is old enough to read again */
 export function isDue() {
   const current = data();
   return !current || Date.now() - current.fetchedAt >= freshFor(current);
 }
 
 /**
- * Stores which pull requests are ready to merge, and starts the button's glow when one has just turned ready
  * @param {Pull[]} pulls
  * @param {number} seconds how long it glows
  */
@@ -154,8 +130,6 @@ function noteReady(pulls, seconds) {
 }
 
 /**
- * Reads both sites. A site whose tool is not installed is left out, and so is a site turned off. A site that fails
- * keeps its last list
  * @param {Settings} settings
  * @param {StoreData | null} previous
  */
@@ -168,8 +142,7 @@ function readSites(settings, previous) {
 }
 
 /**
- * The error the panel shows, joining each site's failure. When no site's tool is installed, it is GitHub's, which says
- * how to install gh
+ * When no site's tool is installed, the error is GitHub's, which says how to install gh
  * @param {import("./sources.js").SiteReading[]} sites GitHub's reading first
  */
 function errorOf(sites) {
@@ -179,8 +152,8 @@ function errorOf(sites) {
 }
 
 /**
- * Reads the pull requests and merge requests again. It skips the read while another copy is reading. Without
- * `force`, it also skips it when the list is fresh or Herdr's window is hidden
+ * Skips the read while another copy is reading. Without `force`, also skips it when the list is fresh or Herdr's window
+ * is hidden
  * @param {boolean} [force]
  */
 export async function refresh(force = false) {

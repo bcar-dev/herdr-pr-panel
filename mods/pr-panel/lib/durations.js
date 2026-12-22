@@ -1,11 +1,10 @@
 import { isFresh } from "./cache.js";
 import { Tone } from "./model.js";
 
-/** How many passed runs a workflow's length is learned from */
 export const LEARNED_RUNS = 5;
 
 /**
- * The middle value of the positive values. Null when there is none
+ * Null when no value is positive
  * @param {number[]} values
  */
 export function median(values) {
@@ -13,18 +12,13 @@ export function median(values) {
   return sorted.length ? sorted[Math.floor(sorted.length / 2)] : null;
 }
 
-/**
- * The running checks that belong to a workflow run with a known start
- * @param {Pull} pull
- */
+/** @param {Pull} pull */
 function runningRuns(pull) {
   return pull.checks.filter((check) => check.tone === Tone.RUNNING && check.run && check.workflow && check.startedAt);
 }
 
 /**
- * How long the running checks still need, in ms. For each running workflow run, the time left is the median length of
- * its workflow's last passed runs minus how long it has run, and the longest time left counts. Null when a running
- * workflow has no passed run to learn from, or when every run is late
+ * In ms. Null when a running workflow has no passed run to learn from, or when every run is late
  * @param {Pull} pull
  * @param {Record<string, number>} durations the median length of each workflow's passed runs in ms, by workflow id
  * @param {number} now
@@ -47,7 +41,6 @@ export function timeLeft(pull, durations, now) {
 }
 
 /**
- * The running workflows whose length is unknown or learned too long ago, each with its repository, by workflow id
  * @param {Pull[]} pulls
  * @param {Record<string, { ms: number, at: number }>} known
  * @param {number} now

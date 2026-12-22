@@ -1,7 +1,3 @@
-/**
- * The answers the stand-ins give when a test sets none. Each is a function, so a test can answer by the arguments, or
- * throw
- */
 function defaults() {
   return {
     exec: async (/** @type {string} */ _command, /** @type {string[]} */ _args) => ({ code: 1, stdout: "",
@@ -29,23 +25,16 @@ export const stub = defaults();
 /** @type {Map<string, unknown>} */
 const values = new Map();
 
-/**
- * What the mod asked of Herdr in a test: the notifications, the commands it ran and the programs it started
- * @type {{ notified: any[], ran: any[][], executed: [string, string[], any][] }}
- */
+/** @type {{ notified: any[], ran: any[][], executed: [string, string[], any][] }} */
 export const recorded = { notified: [], ran: [], executed: [] };
 
-/** Empties the shared state and what was recorded, and puts the default answers back, between tests */
 export function reset() {
   values.clear();
   for (const list of Object.values(recorded)) list.length = 0;
   Object.assign(stub, defaults());
 }
 
-/**
- * A stand-in for the `herdr` module's shared state, kept in memory
- * @param {string} key
- */
+/** @param {string} key */
 export function shared(key) {
   return values.get(key) ?? null;
 }
@@ -70,7 +59,7 @@ export function run(...args) {
 }
 
 /**
- * Starts a program, as the stub answers. A stub that throws rejects, as Herdr does for a program it cannot start
+ * Herdr rejects for a program it cannot start, as a stub that throws does
  * @param {string} command
  * @param {string[]} args
  * @param {any} [options]

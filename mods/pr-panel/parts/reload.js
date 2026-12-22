@@ -6,28 +6,19 @@ import { glyph } from "./look.js";
 
 /** A reload shows for at least this long, so a quick one is still seen */
 export const RELOAD_MIN_MS = 600;
-/** How long the check or the warning shows once a reload ends */
 export const RESULT_MS = 700;
 
 export const Phase = Object.freeze({ IDLE: "idle", BUSY: "busy", DONE: "done", FAILED: "failed" });
 
-/**
- * The colors of the end of a reload, whatever the theme
- * @type {Lookup<ThemedColor>}
- */
+/** @type {Lookup<ThemedColor>} */
 const RESULT_COLORS = Object.freeze({ [Phase.DONE]: Palette.READY, [Phase.FAILED]: Palette.BEHIND });
-/**
- * The icon of each phase that has one of its own. The button shows its arrows at rest and while busy
- * @type {Lookup<string>}
- */
+/** @type {Lookup<string>} */
 const PHASE_ICONS = Object.freeze({ [Phase.DONE]: Icon.CHECK, [Phase.FAILED]: Icon.TRIANGLE_ALERT });
-/** The halo's rings, one pixel apart around the button and fading outward. The halo breathes every 1.2 s */
 const HALO_ALPHAS = Object.freeze(["66", "40", "26", "14"]);
 const BREATH = Object.freeze({ from: 0.15, to: 1, period: 1200 });
 const BORDER = 1;
 const RGB_LENGTH = "#rrggbb".length;
 
-/** A reload the user asked for, and the phase its button shows */
 export class Reloading {
   /** @type {string} */
   phase = Phase.IDLE;
@@ -35,7 +26,6 @@ export class Reloading {
   run = 0;
 
   /**
-   * Runs a reload the user asked for, and its look. A reload asked while one runs is dropped
    * @param {() => Promise<unknown>} work
    * @param {() => boolean} failed whether the read failed, asked once the work ends
    * @param {Context} context
@@ -56,7 +46,6 @@ export class Reloading {
   }
 
   /**
-   * Shows how the reload ended, then the arrows again, unless another reload started since
    * @param {number} run
    * @param {boolean} ok
    * @param {Context} context
@@ -74,7 +63,6 @@ export class Reloading {
 }
 
 /**
- * The color a phase gives the ring and the glyph. Null at rest
  * @param {Theme} theme
  * @param {string} phase
  */
@@ -84,8 +72,7 @@ export function phaseColor(theme, phase) {
 }
 
 /**
- * The halo around the reload button while a reload runs. A child sits inside the button's border, so each ring reaches
- * out past it
+ * A child sits inside the button's border, so each ring reaches out past it
  * @param {Color} color
  */
 function halo(color) {
@@ -108,8 +95,6 @@ function halo(color) {
 }
 
 /**
- * The reload button, without its handlers or tooltip, which the header adds. It is a round, ringed button whose arrows
- * light up under the pointer and breathe while a reload runs
  * @param {Theme} theme
  * @param {string} phase
  * @param {boolean} hovered

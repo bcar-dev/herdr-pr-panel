@@ -7,7 +7,6 @@ import { StatusWords } from "../../mods/pr-panel/lib/words.js";
 import { NOW, githubPull, gitlabPull } from "../fixtures/pulls.js";
 
 const { judged, work } = legendCards(NOW);
-/** A review required that nobody was asked for */
 const UNASKED = { reviewDecision: "REVIEW_REQUIRED", latestOpinionatedReviews: { nodes: [] } };
 
 test("a sample has every look the legend shows, and a problem's look blocks its card there", () => {

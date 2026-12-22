@@ -21,12 +21,10 @@ const KEY = "example/storefront#118";
 const SQUARE = fill(ElementId.GATE, { key: KEY, kind: "reviews" });
 const PICKER = fill(ElementId.PICKER, { key: KEY });
 const CANDIDATES = "gh api graphql -f query={ repository";
-/** GitHub's answer to the candidates query: Max is suggested, Jane and Max can be assigned */
 const SUGGESTED = json({ data: { repository: {
   pullRequest: { suggestedReviewers: [{ reviewer: { login: "max", name: "Max M" } }] },
   assignableUsers: { nodes: [{ login: "jane", name: "Jane Doe" }, { login: "max", name: "Max M" }] },
 } } });
-/** A pull request that asks Jane for a review */
 const ASKING_JANE = { reviewDecision: "REVIEW_REQUIRED", latestOpinionatedReviews: { nodes: [] },
   reviewRequests: { nodes: [askedPerson("jane", "Jane Doe")] } };
 
@@ -39,10 +37,7 @@ beforeEach(() => {
 });
 afterEach(() => clock.stop());
 
-/**
- * A card drawn by Cards with a picker, as the panel draws it
- * @param {Record<string, unknown>} [overrides] for the search node
- */
+/** @param {Record<string, unknown>} [overrides] for the search node */
 function picking(overrides = ASKING_JANE) {
   const picker = new Picker();
   const cards = new Cards(new Hints(), undefined, picker);
@@ -56,17 +51,13 @@ function picking(overrides = ASKING_JANE) {
   return { picker, draw };
 }
 
-/**
- * What each row of the drawn picker says, its name then its login
- * @param {any} drawn
- */
+/** @param {any} drawn */
 function rows(drawn) {
   const list = byId(drawn, fill(ElementId.PICKER_LIST, { key: KEY }));
   return list.$children.filter((/** @type {any} */ child) => child.$id).map(texts);
 }
 
 /**
- * Opens the picker of a card drawn as `picking` draws it, once whom to suggest is read
  * @param {Record<string, unknown>} answers the shell's, by command prefix
  * @param {Record<string, unknown>} [overrides] for the search node
  */
@@ -78,12 +69,11 @@ async function opening(answers, overrides) {
   return opened;
 }
 
-/** The changes asked of `gh pr edit`, from its flag on */
 const edits = () => recorded.executed.filter(([, args]) => args[1] === "edit").map(([, args]) => args.slice(3));
 
 /** @param {any} drawn @param {number} nth */
 const row = (drawn, nth) => byId(drawn, fill(ElementId.PICKER_ROW, { key: KEY, nth: String(nth) }));
-/** Whether a row is ticked as a reviewer asked @param {any} element */
+/** @param {any} element */
 const ticked = (element) => elements(element).some((node) => node.$kind === "svg");
 /** @param {any} drawn */
 const inputOf = (drawn) => elements(byId(drawn, PICKER)).find((node) => node.$kind === "Input").$args[0];

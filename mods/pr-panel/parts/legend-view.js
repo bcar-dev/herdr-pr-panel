@@ -8,7 +8,6 @@ import { CardKey, ElementId, LegendSquare } from "./ids.js";
 import { keycap } from "./tooltip.js";
 
 const NAME_WIDTH = 92;
-/** What the legend says around its rows */
 const LegendWords = Object.freeze({
   NEVER_BLOCKS: "Never blocks",
   NO_GATE_BLOCKS: "When no gate blocks",
@@ -35,7 +34,6 @@ function heading(theme, label) {
     .child(label);
 }
 
-/** A row of the legend, as tall as a card's squares */
 function row() {
   return h_flex()
     .flex_none()
@@ -45,7 +43,6 @@ function row() {
 }
 
 /**
- * A block of the legend, after a hairline unless it is the first
  * @param {Theme} theme
  * @param {boolean} first
  */
@@ -56,10 +53,7 @@ function block(theme, first) {
     .when(!first, (element) => element.mt(Space.S).pt(Space.XS).border_t(1).border_color(theme.border));
 }
 
-/**
- * The keys that go back to the cards, drawn as in the tooltips
- * @param {Theme} theme
- */
+/** @param {Theme} theme */
 function keysLine(theme) {
   return h_flex()
     .flex_none()
@@ -79,9 +73,6 @@ function keysLine(theme) {
 }
 
 /**
- * Every look of a gate's square, at rest then blocking, with the status it gives the card, then the cards whose status
- * no gate gives. Each look is drawn from a sample card that has it, with the cards' own drawing and clicks that do
- * nothing
  * @param {Theme} theme
  * @param {import("./cards.js").Cards} cards
  * @param {number} now
@@ -107,8 +98,6 @@ export function legendView(theme, cards, now) {
 }
 
 /**
- * One look of a gate, with its square at rest, its square filled when it blocks the card, its name, and the card's
- * status. Every look has a sample card, which the tests check
  * @param {Theme} theme
  * @param {import("./cards.js").Cards} cards
  * @param {{ judged: Judged[], work: Record<string, string> }} sample
@@ -133,7 +122,6 @@ function lookRow(theme, cards, sample, kind, look, at) {
 }
 
 /**
- * A whole card's squares and status, for a state no gate gives
  * @param {import("./cards.js").Cards} cards
  * @param {Theme} theme
  * @param {Judged} item
