@@ -314,16 +314,14 @@ take its muted color. The theme colors used: `accent`, `background`, `border`, `
 **The programs it runs,** with `exec` from `herdr`, each with a 30 s timeout unless said. Through them it reaches
 api.github.com and the GitLab host.
 
-- `gh api graphql -f query=<query> -f q=<search>`. The query asks `viewer { login }` and
-  `search(query: $q, type: ISSUE, first: 50)`, and on each pull request: number, title, url, draft, dates,
-  `headRefOid`, repository with its `viewerPermission` (ADMIN, MAINTAIN and WRITE may merge) and
-  `viewerDefaultMergeMethod`, head repository (a different one is a fork), base and head branches, `mergeable`,
-  `mergeStateStatus`, `reviewDecision`, the base branch's `requiredApprovingReviewCount`, `reviewRequests(first: 10)`
-  (a user by their name, else their login; a team by its name, with its `combinedSlug`),
-  `latestOpinionatedReviews(first: 10)`,
-  `reviewThreads(first: 100)` with each one's first comment's url, and the last commit's `statusCheckRollup` with
-  `contexts(first: 100)`: each `CheckRun` (name, status, conclusion, start, page, workflow run and workflow ids) or
-  `StatusContext`.
+- `gh api graphql -f query=<query> -f q=<search>`. The query asks `viewer { login }` and `search(query: $q, type:
+  ISSUE, first: 50)`, and on each pull request: number, title, url, draft, dates, `headRefOid`, repository with its
+  `viewerPermission` (ADMIN, MAINTAIN and WRITE may merge) and `viewerDefaultMergeMethod`, head repository (a
+  different one, or none, is a fork), base and head branches, `mergeable`, `mergeStateStatus`, `reviewDecision`, the
+  base branch's `requiredApprovingReviewCount`, `reviewRequests(first: 10)` (a user by their name, else their login; a
+  team by its name, with its `combinedSlug`), `latestOpinionatedReviews(first: 10)`, `reviewThreads(first: 100)` with
+  each one's first comment's url, and the last commit's `statusCheckRollup` with `contexts(first: 100)`: each
+  `CheckRun` (name, status, conclusion, start, page, workflow run and workflow ids) or `StatusContext`.
 - `gh api graphql -f query=<query>` with one alias per pull request not from a fork, such as
   `p0: repository(owner: "<owner>", name: "<repo>") { ref(qualifiedName: "refs/heads/<base>") {
   compare(headRef: "refs/heads/<head>") { behindBy } } }`. When it fails, the count stays unknown.
@@ -349,10 +347,10 @@ api.github.com and the GitLab host.
   `--merge`; or `glab api --method PUT --hostname <host> projects/<url-encoded path>/merge_requests/<iid>/merge -f
   sha=<diffHeadSha>`; with a 60 s timeout. A merge queue shows in what `gh` prints, matched by `/merge queue/i`.
 - `git -C <folder> rev-parse --show-toplevel`, `remote get-url origin`, `config --file .gitmodules --get-regexp url`,
-  `fetch origin <head> <base>` (600 s), `worktree prune`, `worktree list --porcelain`, `show-ref --verify --quiet`,
-  `worktree add`, and `merge --ff-only origin/<head>` before the pipeline agent. `ls -1 <folder>` lists the `repos`
-  folders. `gh repo clone <owner/repo> <path> -- --branch <head>`, or `glab repo clone` with the project's url on a
-  self-managed GitLab, with a 600 s timeout.
+  `fetch origin refs/heads/<head> refs/heads/<base>` (600 s), `worktree prune`, `worktree list --porcelain`, `show-ref
+  --verify --quiet`, `worktree add`, and `merge --ff-only origin/<head>` before the pipeline agent. `ls -1 <folder>`
+  lists the `repos` folders. `gh repo clone <owner/repo> <path> -- --branch <head>`, or `glab repo clone` with the
+  project's url on a self-managed GitLab, with a 600 s timeout.
 - `open <url>` on macOS, `xdg-open <url>` on Linux (`window().platform`), for `https://` addresses only.
 
 **From Herdr:** from `herdr`, `exec`, `run` (`layout.resize`, `layout.select`, `layout.show`, `layout.hide`,

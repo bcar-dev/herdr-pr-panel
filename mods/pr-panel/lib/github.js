@@ -222,7 +222,8 @@ export function readPull(node) {
     repo: node.repository.name,
     owner: node.repository.owner.login,
     nameWithOwner: node.repository.nameWithOwner,
-    fork: Boolean(node.headRepository && node.headRepository.nameWithOwner !== node.repository.nameWithOwner),
+    // GitHub names no head repository once the fork is deleted
+    fork: node.headRepository?.nameWithOwner !== node.repository.nameWithOwner,
     base: node.baseRefName,
     head: node.headRefName,
     draft: Boolean(node.isDraft),

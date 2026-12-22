@@ -54,11 +54,12 @@ test("a search node with nothing but its names reads with empty lists", () => {
   assert.deepEqual([pull.checks, pull.requested, pull.reviews], [[], [], []]);
   assert.deepEqual([pull.rollup, pull.reviewDecision, pull.reviewers], [null, null, []]);
   assert.deepEqual(pull.threads, { total: 0, open: 0 });
-  assert.deepEqual([pull.draft, pull.fork], [false, false]);
+  assert.equal(pull.draft, false);
 });
 
-test("a pull request whose branch is in another repository is a fork", () => {
+test("a pull request whose branch is in another repository, or in a deleted one, is a fork", () => {
   assert.equal(githubPull({ headRepository: { nameWithOwner: "someone/storefront" } }).fork, true);
+  assert.equal(githubPull({ headRepository: null }).fork, true);
   assert.equal(githubPull({ isDraft: true }).draft, true);
 });
 

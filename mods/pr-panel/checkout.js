@@ -197,7 +197,9 @@ async function cloneFresh(pull, path) {
  * @param {string} path
  */
 async function worktreeOf(pull, clone, path) {
-  const fetched = await git(clone, ["fetch", "origin", pull.head, pull.base], CLONE_TIMEOUT_MS);
+  // Full names, since git reads a bare branch name that starts with "-" as an option
+  const fetched = await git(clone, ["fetch", "origin", `refs/heads/${pull.head}`, `refs/heads/${pull.base}`],
+    CLONE_TIMEOUT_MS);
   if (fetched.code !== 0) throw failure(fetched, Failure.FETCH);
   await git(clone, ["worktree", "prune"]);
   const listed = await git(clone, ["worktree", "list", "--porcelain"]);

@@ -25,7 +25,7 @@ const lines = (...lines) => lines.join("\n");
 const clone = (folder, answers = {}) => ({
   [`git -C ${folder} rev-parse --show-toplevel`]: ok(`${folder}\n`),
   [`git -C ${folder} remote get-url origin`]: ok(`${ORIGIN}\n`),
-  [`git -C ${folder} fetch origin feature-retry dev`]: ok(),
+  [`git -C ${folder} fetch origin refs/heads/feature-retry refs/heads/dev`]: ok(),
   [`git -C ${folder} worktree prune`]: ok(),
   [`git -C ${folder} worktree list --porcelain`]: ok(MAIN_ONLY),
   [`git -C ${folder} show-ref --verify --quiet refs/heads/feature-retry`]: failed(),
@@ -52,7 +52,7 @@ test("a clone in a terminal's folder is found, and its worktree of the branch us
   });
   assert.equal(await checkoutOf(githubPull(), []), `${CLONE}-retry`);
   assert.deepEqual(ran(), [`git -C ${CLONE}/src rev-parse --show-toplevel`, `git -C ${CLONE} remote get-url origin`,
-    `git -C ${CLONE} fetch origin feature-retry dev`, `git -C ${CLONE} worktree prune`,
+    `git -C ${CLONE} fetch origin refs/heads/feature-retry refs/heads/dev`, `git -C ${CLONE} worktree prune`,
     `git -C ${CLONE} worktree list --porcelain`]);
   assert.equal(recorded.executed[2][2].timeout, CLONE_TIMEOUT_MS, "a fetch may take as long as a clone");
 });
@@ -73,7 +73,7 @@ test("a clone without the local branch gets a worktree that tracks the remote br
 
 test("a fetch that fails says the first line git printed, or that the fetch failed", async () => {
   stub.spaces = () => [{ folder: CLONE }];
-  const fetch = `git -C ${CLONE} fetch origin feature-retry dev`;
+  const fetch = `git -C ${CLONE} fetch origin refs/heads/feature-retry refs/heads/dev`;
   stub.exec = shell(clone(CLONE, { [fetch]: failed("fatal: couldn't find remote ref feature-retry\nfatal: the end") }));
   await assert.rejects(checkoutOf(githubPull(), []), { message: "fatal: couldn't find remote ref feature-retry" });
   stub.exec = shell(clone(CLONE, { [fetch]: failed() }));
