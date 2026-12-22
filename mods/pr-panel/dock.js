@@ -8,7 +8,7 @@ const PANELS = "workspace.panels";
 const STACK = "panel-body";
 
 export function isShown() {
-  const root = /** @type {LayoutNode} */ (layout());
+  const root = layout();
   const panel = findNode(root, PANEL);
   return panel !== null && !panel.hidden && findNode(root, STACK)?.active === SLOT;
 }
@@ -18,7 +18,7 @@ export function show() {
   run("layout.show", { id: PANEL });
 }
 
-export function hide() {
+function hide() {
   run("layout.hide", { id: PANEL });
 }
 

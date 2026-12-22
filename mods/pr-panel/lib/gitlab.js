@@ -7,7 +7,7 @@ export const GITLAB_QUERY = `{
   currentUser {
     username
     assignedMergeRequests(state: opened, first: 50) { nodes {
-      iid title webUrl draft createdAt updatedAt sourceBranch targetBranch sourceProjectId targetProjectId
+      iid title webUrl draft updatedAt sourceBranch targetBranch sourceProjectId targetProjectId
       conflicts detailedMergeStatus shouldBeRebased approvalsLeft diffHeadSha userPermissions { canMerge }
       resolvableDiscussionsCount resolvedDiscussionsCount
       project { fullPath path }
@@ -186,7 +186,6 @@ export function readMergeRequest(node) {
     base: node.targetBranch,
     head: node.sourceBranch,
     draft: Boolean(node.draft),
-    createdAt: node.createdAt,
     updatedAt: node.updatedAt,
     mergeable: mergeableOf(node),
     mergeState: mergeStateOf(node),
@@ -195,7 +194,6 @@ export function readMergeRequest(node) {
     reviews,
     requested: waiting ? unreviewed : [],
     threads: { total, open: Math.max(0, total - (Number(node.resolvedDiscussionsCount) || 0)) },
-    rollup: node.headPipeline?.status ?? null,
     checks: readPipeline(node, fullPath),
     behind: null,
     site: Site.GITLAB,

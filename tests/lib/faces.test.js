@@ -20,7 +20,6 @@ test("everyone fits in three circles, else two and a +N circle for the rest", ()
   assert.deepEqual(faces([]), { shown: [], more: [] });
   assert.deepEqual(faces(["A", "B", "C"]), { shown: ["A", "B", "C"], more: [] });
   assert.deepEqual(faces(["A", "B", "C", "D", "E"]), { shown: ["A", "B"], more: ["C", "D", "E"] });
-  assert.deepEqual(faces(["A", "B", "C"], 2), { shown: ["A"], more: ["B", "C"] });
 });
 
 test("a name always takes the same of the face colors, and names spread over them", () => {

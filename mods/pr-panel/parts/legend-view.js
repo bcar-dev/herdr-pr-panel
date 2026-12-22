@@ -92,7 +92,7 @@ export function legendView(theme, cards, now) {
     .child(heading(theme, gate.label))
     .children(gate.looks.map((look, at) => lookRow(theme, cards, { judged, work }, gate.kind, look, at))));
   const states = LEGEND_STATES.map((state) => findState(judged, state)).filter(Boolean)
-    .map((item) => stateRow(cards, theme, /** @type {Judged} */ (item)));
+    .map((item) => stateRow(cards, theme, item));
   return v_flex()
     .id(ElementId.LEGEND)
     .flex_1()
@@ -117,8 +117,7 @@ export function legendView(theme, cards, now) {
  * @param {number} at
  */
 function lookRow(theme, cards, sample, kind, look, at) {
-  const { item, index } = /** @type {{ item: Judged, index: number }} */ (findLook(sample.judged, sample.work, kind,
-    look));
+  const { item, index } = findLook(sample.judged, sample.work, kind, look);
   const key = fill(CardKey.LEGEND_LOOK, { kind, at: String(at) });
   const work = look.work ?? null;
   const blocks = item.lit === index;

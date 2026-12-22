@@ -156,8 +156,8 @@ test("a refresh reads both sites and stores their pull requests, with each site'
   await refresh();
   const read = data();
   assert.deepEqual(read?.pulls.map((pull) => pull.url), [PULL_URL, MERGE_URL]);
-  assert.deepEqual([read?.login, read?.gitlabLogin, read?.error, read?.failedOnce, read?.fetchedAt],
-    ["joe", "joe.lab", null, false, NOW]);
+  assert.deepEqual([read?.login, read?.gitlabLogin, read?.error, read?.fetchedAt],
+    ["joe", "joe.lab", null, NOW]);
   assert.equal(isFetching(), false, "the read marks its end");
 });
 
@@ -202,14 +202,13 @@ test("a site that fails keeps its last pull requests, and the panel says why", a
   stub.exec = sites({ github: [], gitlab: failed("401 Unauthorized") });
   await refresh();
   assert.deepEqual(data()?.pulls.map((pull) => pull.url), [MERGE_URL]);
-  assert.deepEqual([data()?.error, data()?.gitlabLogin, data()?.failedOnce], ["401 Unauthorized", "joe.lab", false]);
+  assert.deepEqual([data()?.error, data()?.gitlabLogin], ["401 Unauthorized", "joe.lab"]);
 });
 
 test("the failures of both sites are joined", async () => {
   stub.exec = sites({ github: failed("HTTP 502"), gitlab: failed("401 Unauthorized") });
   await refresh();
   assert.deepEqual([data()?.error, data()?.login, data()?.gitlabLogin], ["HTTP 502. 401 Unauthorized", null, null]);
-  assert.equal(data()?.failedOnce, true, "the first read failed");
 });
 
 test("a site whose tool is not installed is left out, unless neither is installed", async () => {
@@ -240,7 +239,7 @@ test("a refresh keeps the members of the teams it read, and reads them from ther
 });
 
 test("a refresh learns how long the running workflows take", async () => {
-  const running = githubNode({ commits: { nodes: [{ commit: { statusCheckRollup: { state: "PENDING", contexts: {
+  const running = githubNode({ commits: { nodes: [{ commit: { statusCheckRollup: { contexts: {
     nodes: [{ __typename: "CheckRun", name: "unit", status: "IN_PROGRESS", startedAt: "2026-12-11T11:58:00Z",
       checkSuite: { workflowRun: { databaseId: 9, workflow: { databaseId: 7 } } } }] } } } }] } });
   stub.exec = sites({ github: [running], gitlab: failed("off"), more: { "gh api repos/": json({ workflow_runs: [

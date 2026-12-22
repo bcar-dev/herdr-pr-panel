@@ -49,9 +49,7 @@ async function worktreesFolder() {
   try {
     const settings = JSON.parse((await readTextFile(`${appHome()}/${SETTINGS_FILE}`)) ?? "{}");
     if (typeof settings.worktrees?.directory === "string") directory = settings.worktrees.directory;
-  } catch {
-    directory = DEFAULT_WORKTREES;
-  }
+  } catch {}
   return expandHome(directory).replace(TRAILING_SLASHES, "");
 }
 

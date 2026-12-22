@@ -59,7 +59,7 @@ function mergeUrl(project, iid) {
 function mergeRequest(iid, project, title, overrides, now) {
   return readMergeRequest({
     iid: String(iid), title, webUrl: mergeUrl(project, iid), draft: false,
-    createdAt: ago(now, 26 * 60), updatedAt: ago(now, 9),
+    updatedAt: ago(now, 9),
     sourceBranch: `back-${iid}`, targetBranch: "dev", sourceProjectId: 1, targetProjectId: 1, conflicts: false,
     detailedMergeStatus: "MERGEABLE", shouldBeRebased: false, approvalsLeft: 0, resolvableDiscussionsCount: 0,
     resolvedDiscussionsCount: 0, project: { fullPath: `${OWNER}/${project}`, path: project },

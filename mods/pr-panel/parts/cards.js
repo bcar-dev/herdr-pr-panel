@@ -157,7 +157,7 @@ export class Cards {
    */
   act(item, gate) {
     return (/** @type {unknown} */ _event, /** @type {Context} */ context) => {
-      const start = GATE_WORK[/** @type {string} */ (gate.action)];
+      const start = GATE_WORK[gate.action];
       if (start) context.spawn(async () => { await start(item.pull); });
       else if (gate.action === Action.REVIEWERS) this.picker?.open(item.pull, context);
     };
@@ -176,7 +176,7 @@ export class Cards {
     const gate = item.gates[nth];
     const lit = nth === item.lit;
     const color = gateColor(gate, theme);
-    const working = Boolean(work) && gate.kind === WORK_GATES[/** @type {string} */ (work)];
+    const working = Boolean(work) && gate.kind === WORK_GATES[work];
     const iconColor = working ? theme.accent : gate.tone === Tone.OK ? readyColor(theme) : (color ?? theme.dim);
     const mark = glyph(working || gate.tone === Tone.RUNNING ? Icon.PROGRESS : gate.icon, Size.GATE_ICON, iconColor);
     const action = working || !interactive ? null : gate.action;
@@ -190,7 +190,7 @@ export class Cards {
       .rounded(Radius.GATE)
       .border_1()
       .border_color(lit && color ? withAlpha(color, Emphasis.LIT_EDGE) : theme.border)
-      .when(Boolean(lit && color), (element) => element.bg(withAlpha(/** @type {Color} */ (color), Emphasis.LIT_FILL)))
+      .when(Boolean(lit && color), (element) => element.bg(withAlpha(color, Emphasis.LIT_FILL)))
       .when(Boolean(action), (element) => element
         .cursor_pointer()
         .hover((style) => style.border_color(color ?? theme.input))
@@ -198,7 +198,7 @@ export class Cards {
       .child(mark)
       .when(Boolean(this.picker) && interactive && gate.action === Action.REVIEWERS, (element) => element
         .child(this.picker.anchor(theme, item.pull, key)));
-    const tip = working ? workWords(/** @type {string} */ (work), item.pull).tip : gate.tip;
+    const tip = working ? workWords(work, item.pull).tip : gate.tip;
     return this.hints.on(theme, square, id, tip);
   }
 
@@ -222,7 +222,7 @@ export class Cards {
       : () => actions.openPage(pull.url);
     return {
       text: said.text,
-      color: gate ? /** @type {Color} */ (gateColor(gate, theme)) : ready ? readyColor(theme) : theme.muted,
+      color: gate ? gateColor(gate, theme) : ready ? readyColor(theme) : theme.muted,
       tip: gate ? gate.tip : fill(ready ? CardWords.READY_TIP : CardWords.STATUS_TIP, { status: said.text, open }),
       action,
       people: said.people ?? [],
@@ -252,7 +252,7 @@ export class Cards {
       .text_color(look.color)
       .when(Boolean(look.action), (element) => element
         .cursor_pointer()
-        .on_click(/** @type {any} */ (look.action)))
+        .on_click(look.action))
       .child(div().min_w_0().truncate().child(look.text))
       .when(look.people.length > 0, (element) => element.child(this.faces(theme, key, look.people)));
     return h_flex()

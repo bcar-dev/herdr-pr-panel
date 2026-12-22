@@ -66,7 +66,7 @@ export const Text = Object.freeze({ FACE: 7.5, CAPTION: 11, SMALL: 12, BAR: 12.5
 export const Space = Object.freeze({ XXS: 2, XS: 4, S: 6, M: 8, L: 12, XL: 16 });
 export const Radius = Object.freeze({ GATE: 5, ROW: 6, CONTROL: 7, CARD: 8 });
 export const Size = Object.freeze({
-  BAND: 35, BAR_PADDING: 9, BAR_END_PADDING: 8, CONTROL: 28, BAR_ICON: 19.2, HEADER: 42, ICON: 14, GATE_ICON: 12,
+  BAND: 35, BAR_PADDING: 9, CONTROL: 28, BAR_ICON: 19.2, HEADER: 42, ICON: 14, GATE_ICON: 12,
   GATE: 20, SECTION: 32, ICON_BUTTON: 26, FACE: 16, FACE_OVERLAP: 3,
 });
 

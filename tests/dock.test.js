@@ -1,7 +1,7 @@
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { recorded, reset, setShared, shared, stub } from "herdr";
-import { hide, isShown, register, show, toggle } from "../mods/pr-panel/dock.js";
+import { isShown, register, show, toggle } from "../mods/pr-panel/dock.js";
 
 beforeEach(reset);
 
@@ -28,11 +28,6 @@ test("showing puts the panel's block on top of the side panel, then shows the si
   show();
   assert.deepEqual(recorded.ran, [["layout.select", { stack: "panel-body", child: "pull-requests" }],
     ["layout.show", { id: "panel" }]]);
-});
-
-test("hiding hides the side panel", () => {
-  hide();
-  assert.deepEqual(recorded.ran, [["layout.hide", { id: "panel" }]]);
 });
 
 test("a toggle hides the panel when it shows, and shows it otherwise", () => {

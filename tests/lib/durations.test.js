@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEARNED_RUNS, median, timeLeft, workflowsToLearn } from "../../mods/pr-panel/lib/durations.js";
+import { median, timeLeft, workflowsToLearn } from "../../mods/pr-panel/lib/durations.js";
 import { Tone } from "../../mods/pr-panel/lib/model.js";
 import { NOW, check, githubPull } from "../fixtures/pulls.js";
 
@@ -11,10 +11,6 @@ const minutesAgo = (minutes) => new Date(NOW - minutes * MINUTE).toISOString();
 /** @param {Partial<Check>[]} checks */
 const running = (checks) => githubPull({}, { checks: checks.map((overrides) => check({ tone: Tone.RUNNING,
   ...overrides })) });
-
-test("a length is learned from the last five passed runs", () => {
-  assert.equal(LEARNED_RUNS, 5);
-});
 
 test("the median is the middle of the runs that took any time", () => {
   assert.equal(median([300, 0, 100, 200]), 200);

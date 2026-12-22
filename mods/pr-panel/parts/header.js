@@ -134,13 +134,7 @@ export class Header {
    * @private
    */
   reloadButton(theme, phase) {
-    const button = reloadButton(theme, {
-      id: ElementId.RELOAD,
-      phase,
-      hovered: this.reloadHovered,
-      size: Size.ICON_BUTTON,
-      glyph: (name, color) => glyph(name, Size.ICON, color),
-    })
+    const button = reloadButton(theme, phase, this.reloadHovered)
       .on_mouse_down(LEFT, (_event, context) => this.pressed(context))
       .on_click((_event, context) => this.on.reload(context));
     return this.hints.on(theme, button, ElementId.RELOAD, Tips.RELOAD, {

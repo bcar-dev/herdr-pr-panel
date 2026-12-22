@@ -38,9 +38,7 @@ async function readBehindCounts(pulls) {
   try {
     const behind = readBehind(pulls, await githubGraphql(query));
     for (const pull of pulls) pull.behind = behind[pull.url] ?? null;
-  } catch {
-    return;
-  }
+  } catch {}
 }
 
 /**
@@ -115,16 +113,15 @@ export async function settle(reading, site, previous) {
  * @return {Promise<Record<string, number>>} each workflow's length in ms, by workflow id
  */
 async function learnGitlabLengths(workflows, settings) {
-  const projects = workflows.map((workflow) => /** @type {string} */ (workflowProject(workflow)));
+  const projects = workflows.map((workflow) => workflowProject(workflow));
   const query = pipelineDurationsQuery(projects, LEARNED_RUNS);
   if (!query) return {};
-  const unknown = Object.fromEntries(workflows.map((workflow) => [workflow, UNKNOWN_LENGTH]));
   try {
     const answer = await gitlabGraphql(query, settings.gitlabHost);
     const seconds = readPipelineDurations(answer, projects);
     return Object.fromEntries(workflows.map((workflow, nth) => [workflow, (median(seconds[nth]) ?? 0) * SECOND_MS]));
   } catch {
-    return unknown;
+    return Object.fromEntries(workflows.map((workflow) => [workflow, UNKNOWN_LENGTH]));
   }
 }
 
@@ -155,7 +152,7 @@ export async function learnDurations(pulls, cache, settings) {
   const ids = [...wanted.keys()];
   const gitlab = await learnGitlabLengths(ids.filter((id) => workflowProject(id)), settings);
   const github = await Promise.all(ids.filter((id) => !workflowProject(id))
-    .map(async (id) => [id, await learnGithubLength(id, /** @type {string} */ (wanted.get(id)))]));
+    .map(async (id) => [id, await learnGithubLength(id, wanted.get(id))]));
   const learned = { ...gitlab, ...Object.fromEntries(github) };
   return { ...cache, ...Object.fromEntries(Object.entries(learned).map(([id, ms]) => [id, { ms, at: now }])) };
 }

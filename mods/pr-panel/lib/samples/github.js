@@ -54,14 +54,14 @@ function pullUrl(number) {
 function pull(number, title, overrides, now) {
   return readPull({
     number, title, url: pullUrl(number), isDraft: false,
-    createdAt: ago(now, 3 * 60), updatedAt: ago(now, 20),
+    updatedAt: ago(now, 20),
     repository: { name: REPO, nameWithOwner: `${OWNER}/${REPO}`, owner: { login: OWNER } },
     headRepository: { nameWithOwner: `${OWNER}/${REPO}` }, baseRefName: "dev", headRefName: `feature-${number}`,
     mergeable: Mergeable.MERGEABLE, mergeStateStatus: MergeState.CLEAN, reviewDecision: Decision.APPROVED,
     reviewRequests: { nodes: [] },
     latestOpinionatedReviews: { nodes: [{ author: { login: "joe" }, state: Verdict.APPROVED }] },
     reviewThreads: { nodes: [{ isResolved: true }] },
-    commits: rollup("SUCCESS", ["unit", "lint"].map((name) => checkRun(name, { status: "COMPLETED",
+    commits: rollup(["unit", "lint"].map((name) => checkRun(name, { status: "COMPLETED",
       conclusion: "SUCCESS", detailsUrl: `https://github.com/${OWNER}/${REPO}/actions` }, 30, now))),
     ...overrides,
   });
@@ -81,22 +81,20 @@ function checkRun(name, fields, minutes, now) {
 
 /**
  * A pull request's last commit and its checks, as the search answers them
- * @param {string} state the checks' rollup state
  * @param {Record<string, unknown>[]} runs
  */
-function rollup(state, runs) {
-  return { nodes: [{ commit: { statusCheckRollup: { state, contexts: { nodes: runs } } } }] };
+function rollup(runs) {
+  return { nodes: [{ commit: { statusCheckRollup: { contexts: { nodes: runs } } } }] };
 }
 
 /**
  * A pull request's last commit with its one check, named unit
- * @param {string} state the checks' rollup state
  * @param {Record<string, unknown>} fields the check run's status and conclusion
  * @param {number} minutes since it started
  * @param {number} now
  */
-function oneCheck(state, fields, minutes, now) {
-  return rollup(state, [checkRun("unit", fields, minutes, now)]);
+function oneCheck(fields, minutes, now) {
+  return rollup([checkRun("unit", fields, minutes, now)]);
 }
 
 /**
@@ -156,13 +154,13 @@ function busySamples(now) {
       mergeable: Mergeable.CONFLICTING, mergeStateStatus: MergeState.DIRTY, reviewDecision: Decision.CHANGES_REQUESTED,
       latestOpinionatedReviews: { nodes: [{ author: { login: "joe" }, state: Verdict.CHANGES_REQUESTED }] },
       reviewThreads: { nodes: [{ isResolved: false }, { isResolved: true }] },
-      commits: oneCheck("FAILURE", { status: "COMPLETED", conclusion: "FAILURE" }, 30, now),
+      commits: oneCheck({ status: "COMPLETED", conclusion: "FAILURE" }, 30, now),
     }, now),
     pull(PullNumber.BEHIND_AND_RUNNING, "Behind, checks running and a reviewer to chase", {
       mergeStateStatus: MergeState.BEHIND, reviewDecision: Decision.REVIEW_REQUIRED,
       latestOpinionatedReviews: { nodes: [] },
       reviewRequests: { nodes: [{ requestedReviewer: { login: "jane", name: "Jane Doe" } }] },
-      commits: oneCheck("PENDING", { status: "IN_PROGRESS", conclusion: null }, 2, now),
+      commits: oneCheck({ status: "IN_PROGRESS", conclusion: null }, 2, now),
     }, now),
   ];
 }

@@ -79,20 +79,24 @@ test("a phase colors the button with the accent while busy, a fixed color at its
 });
 
 test("the button breathes while busy, and shows a check, a warning, then the arrows", () => {
-  const glyph = (/** @type {string} */ name, /** @type {string} */ color) => ({ name, color });
   /** @param {string} phase @param {boolean} [hovered] */
-  const draw = (phase, hovered = false) => /** @type {any} */ (reloadButton(THEME, { id: "r", phase, hovered, size: 26,
-    glyph }));
+  const draw = (phase, hovered = false) => /** @type {any} */ (reloadButton(THEME, phase, hovered));
+  /** @param {any} button */
+  const iconOf = (button) => {
+    const icon = button.$children.at(-1);
+    return [icon.$args[0], last(icon, "text_color")];
+  };
+  const REFRESH = "mods/pr-panel/icons/refresh-cw.svg";
   const busy = draw(Phase.BUSY);
   const halo = busy.$children.find((/** @type {any} */ child) => child.$id === ElementId.RELOAD_HALO);
   assert.equal(halo.$children.length, 4, "four rings");
   assert.equal(last(halo.$children[0], "border_color"), `${THEME.accent}66`);
-  assert.deepEqual(busy.$children.at(-1), { name: "refresh-cw", color: THEME.accent });
-  assert.deepEqual(draw(Phase.DONE).$children.at(-1), { name: "check", color: Palette.READY.dark });
-  assert.equal(draw(Phase.FAILED).$children.at(-1).name, "triangle-alert");
+  assert.deepEqual(iconOf(busy), [REFRESH, THEME.accent]);
+  assert.deepEqual(iconOf(draw(Phase.DONE)), ["mods/pr-panel/icons/check.svg", Palette.READY.dark]);
+  assert.equal(iconOf(draw(Phase.FAILED))[0], "mods/pr-panel/icons/triangle-alert.svg");
   const idle = draw(Phase.IDLE);
   assert.ok(!idle.$children.some((/** @type {any} */ child) => child.$id === ElementId.RELOAD_HALO));
-  assert.deepEqual(idle.$children.at(-1), { name: "refresh-cw", color: THEME.muted });
+  assert.deepEqual(iconOf(idle), [REFRESH, THEME.muted]);
   assert.deepEqual(last(idle, "border_color"), THEME.border);
-  assert.deepEqual(draw(Phase.IDLE, true).$children.at(-1), { name: "refresh-cw", color: THEME.foreground });
+  assert.deepEqual(iconOf(draw(Phase.IDLE, true)), [REFRESH, THEME.foreground]);
 });

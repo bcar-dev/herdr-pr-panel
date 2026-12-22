@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  DRAFT_NEEDS_YOU, GateKind, NEEDS_YOU, PRIORITY, SECTIONS, Site, State, TONE_STATES, Tone, WORK_GATES, Work, siteOf,
+  DRAFT_NEEDS_YOU, GateKind, NEEDS_YOU, PRIORITY, Site, State, TONE_STATES, Tone, WORK_GATES, Work, siteOf,
 } from "../../mods/pr-panel/lib/model.js";
 import { githubPull, gitlabPull } from "../fixtures/pulls.js";
 
@@ -30,9 +30,4 @@ test("every state has a rank, and what needs you outranks what does not", () => 
 test("every piece of work shows on one of the card's gates", () => {
   assert.deepEqual(Object.keys(WORK_GATES).sort(), Object.values(Work).sort());
   for (const gate of Object.values(WORK_GATES)) assert.ok(Object.values(GateKind).includes(gate), gate);
-});
-
-test("the sections come in the order the panel shows them", () => {
-  assert.deepEqual(SECTIONS.map((section) => section.label),
-    ["Needs you", "Ready to merge", "Waiting for approval", "In progress"]);
 });

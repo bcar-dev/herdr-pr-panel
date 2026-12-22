@@ -29,9 +29,9 @@ test("a search node reads as a pull request", () => {
   assert.deepEqual(readPull(githubNode()), {
     url: PULL_URL, number: 118, title: "Retry the payment webhooks", repo: "storefront", owner: "example",
     nameWithOwner: "example/storefront", fork: false, base: "dev", head: "feature-retry", draft: false,
-    createdAt: "2026-12-09T12:00:00Z", updatedAt: "2026-12-11T10:00:00Z", mergeable: "MERGEABLE",
+    updatedAt: "2026-12-11T10:00:00Z", mergeable: "MERGEABLE",
     mergeState: "CLEAN", reviewDecision: "APPROVED", reviews: [{ login: "joe", state: "APPROVED" }], requested: [],
-    threads: { total: 1, open: 0 }, rollup: "SUCCESS",
+    threads: { total: 1, open: 0 },
     checks: [check({ startedAt: "2026-12-11T09:00:00Z" })], behind: null, site: Site.GITHUB, approvalsLeft: null,
     headSha: HEAD_SHA, canMerge: true, mergeMethod: "SQUASH", reviewers: [],
   });
@@ -52,7 +52,7 @@ test("a search node with nothing but its names reads with empty lists", () => {
     ...bare } = githubNode({ isDraft: undefined });
   const pull = readPull(bare);
   assert.deepEqual([pull.checks, pull.requested, pull.reviews], [[], [], []]);
-  assert.deepEqual([pull.rollup, pull.reviewDecision, pull.reviewers], [null, null, []]);
+  assert.deepEqual([pull.reviewDecision, pull.reviewers], [null, []]);
   assert.deepEqual(pull.threads, { total: 0, open: 0 });
   assert.equal(pull.draft, false);
 });

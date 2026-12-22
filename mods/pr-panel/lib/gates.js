@@ -235,9 +235,9 @@ export function judge(pull, durations, now) {
   const gates = [branchGate(pull), checksGate(pull, durations, now), reviewsGate(pull), threadsGate(pull)];
   const tones = new Set(gates.map((gate) => gate.tone));
   const states = cardStates(pull, tones);
-  const section = sectionOf(pull, /** @type {string} */ (PRIORITY.find((state) => states.includes(state))), tones);
-  const state = section === Section.APPROVAL ? State.WAITING
-    : /** @type {string} */ (PRIORITY.find((candidate) => states.includes(candidate)));
+  const worst = PRIORITY.find((state) => states.includes(state));
+  const section = sectionOf(pull, worst, tones);
+  const state = section === Section.APPROVAL ? State.WAITING : worst;
   const lit = gates.findIndex((gate) => TONE_STATES[gate.tone] === state);
   return { pull, gates, state, section, lit };
 }
@@ -315,17 +315,12 @@ export function turnedReady(before, now) {
 }
 
 /**
- * What the top-bar button shows. It counts the pull requests that need you, with the most urgent state among them, and
- * those ready to merge. Its tooltip has a heading, then each section that has any with its count
+ * What the top-bar button shows
  * @param {Judged[]} judged
  */
 export function summary(judged) {
   const count = (/** @type {string} */ section) => judged.filter((item) => item.section === section).length;
-  const needs = judged.filter((item) => item.section === Section.NEEDS);
-  const ready = count(Section.READY);
-  const approval = count(Section.APPROVAL);
-  const top = needs.map((item) => item.state).sort((a, b) => PRIORITY.indexOf(a) - PRIORITY.indexOf(b))[0] ?? null;
   const rows = SECTIONS.map(({ id, label }) => ({ label, count: count(id) })).filter((row) => row.count > 0);
-  return { needs: needs.length, ready, approval, waiting: judged.length - needs.length - ready - approval, top, rows,
+  return { needs: count(Section.NEEDS), ready: count(Section.READY), rows,
     tip: rows.length ? SummaryWords.HEADING : SummaryWords.NOTHING_ASSIGNED };
 }

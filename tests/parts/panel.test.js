@@ -13,7 +13,7 @@ import { NOW, githubPull } from "../fixtures/pulls.js";
 import { failed, shell } from "../fixtures/shell.js";
 import { storeRead } from "../fixtures/store.js";
 import { THEME } from "../fixtures/theme.js";
-import { byId, calls, fire, handles, idStart, ids, last, styled, texts } from "../fixtures/tree.js";
+import { byId, calls, fire, idStart, ids, last, styled, texts } from "../fixtures/tree.js";
 
 /** @type {any} */
 let context;
@@ -53,7 +53,7 @@ function headingTip(panel, section) {
 
 test("each section lists its cards under a heading with its count, the most urgent section first", () => {
   storeRead(samples(NOW).pulls);
-  const drawn = draw(new Panel({}));
+  const drawn = draw(new Panel({}, context));
   assert.deepEqual(headings(drawn), [Section.NEEDS, Section.READY, Section.APPROVAL, Section.WAITING].map(headingId));
   const needs = texts(byId(drawn, headingId(Section.NEEDS)));
   assert.equal(needs[0], "Needs you");
@@ -68,7 +68,7 @@ test("each section lists its cards under a heading with its count, the most urge
 
 test("a click on a section's heading folds it, and another opens it", () => {
   storeRead([githubPull()]);
-  const panel = new Panel({});
+  const panel = new Panel({}, context);
   assert.equal(cardIds(draw(panel)).length, 1);
   assert.deepEqual(headingTip(panel, Section.READY), ["Hide ready to merge"]);
   fire(byId(draw(panel), READY_HEADING), "on_click", {}, context);
@@ -80,7 +80,7 @@ test("a click on a section's heading folds it, and another opens it", () => {
 
 test("a section's heading brightens under the pointer, and a press on it hides its tooltip", () => {
   storeRead([githubPull()]);
-  const panel = new Panel({});
+  const panel = new Panel({}, context);
   const drawn = draw(panel);
   const heading = byId(drawn, READY_HEADING);
   assert.equal(last(styled(heading, "hover"), "text_color"), THEME.foreground);
@@ -92,31 +92,32 @@ test("a section's heading brightens under the pointer, and a press on it hides i
 
 test("the first section has no line above it, and each next one a hairline", () => {
   storeRead([githubPull(), githubPull({ mergeable: "CONFLICTING" })]);
-  const list = byId(draw(new Panel({})), ElementId.LIST);
+  const list = byId(draw(new Panel({}, context)), ElementId.LIST);
   assert.deepEqual(list.$children.map((/** @type {any} */ section) => last(section, "border_t")), [undefined, 1]);
 });
 
 test("before the first read, three cards' shapes pulse", () => {
-  assert.deepEqual(ids(draw(new Panel({}))).filter((id) => id.startsWith(idStart(ElementId.PLACEHOLDER))).length, 3);
+  const shapes = ids(draw(new Panel({}, context))).filter((id) => id.startsWith(idStart(ElementId.PLACEHOLDER)));
+  assert.equal(shapes.length, 3);
 });
 
 test("with nothing assigned, the list says so and how to fill it", () => {
   storeRead([]);
-  assert.deepEqual(texts(byId(draw(new Panel({})), ElementId.LIST)), ["No open pull/merge request assigned to you",
-    "Assign yourself on one and it shows here, with what blocks it"]);
+  assert.deepEqual(texts(byId(draw(new Panel({}, context)), ElementId.LIST)),
+    ["No open pull/merge request assigned to you", "Assign yourself on one and it shows here, with what blocks it"]);
 });
 
 test("a read that failed with nothing to show says why, and one with cards keeps them", () => {
   storeRead([], { error: "gh is not signed in" });
-  assert.deepEqual(texts(byId(draw(new Panel({})), ElementId.LIST)), ["Can't read your pull/merge requests",
+  assert.deepEqual(texts(byId(draw(new Panel({}, context)), ElementId.LIST)), ["Can't read your pull/merge requests",
     "gh is not signed in"]);
   storeRead([githubPull()], { error: "HTTP 502" });
-  assert.equal(cardIds(draw(new Panel({}))).length, 1);
+  assert.equal(cardIds(draw(new Panel({}, context))).length, 1);
 });
 
 test("the R key reads the list again, and the reload button shows how the read ended", async () => {
   stub.exec = shell({ gh: failed("HTTP 502") });
-  const panel = new Panel({});
+  const panel = new Panel({}, context);
   panel.keyDown(press("r", {}), context);
   assert.equal(panel.reloading.phase, Phase.BUSY);
   assert.equal(context.stopped, 1);
@@ -128,8 +129,8 @@ test("the R key reads the list again, and the reload button shows how the read e
 
 test("the L key shows the legend, and L again or Escape goes back to the cards", () => {
   storeRead([githubPull()]);
-  const panel = new Panel({});
-  panel.keyDown(press("l", {}), context);
+  const panel = new Panel({}, context);
+  fire(draw(panel), "on_key_down", press("l", {}), context);
   assert.ok(ids(draw(panel)).includes(ElementId.LEGEND));
   assert.ok(!ids(draw(panel)).includes(ElementId.LIST));
   panel.keyDown(press("l", {}), context);
@@ -142,7 +143,7 @@ test("the L key shows the legend, and L again or Escape goes back to the cards",
 
 test("Escape disarms an armed Merge button first, then hides the legend", () => {
   storeRead([githubPull()]);
-  const panel = new Panel({});
+  const panel = new Panel({}, context);
   const merge = fill(ElementId.MERGE, { key: "example/storefront#118" });
   fire(byId(draw(panel), merge), "on_click", {}, context);
   panel.keyDown(press("l", {}), context);
@@ -155,7 +156,7 @@ test("Escape disarms an armed Merge button first, then hides the legend", () => 
 });
 
 test("the panel leaves Herdr the keys it does not handle, and every key with a modifier", () => {
-  const panel = new Panel({});
+  const panel = new Panel({}, context);
   panel.keyDown(press("escape", {}), context);
   panel.keyDown(press("x", {}), context);
   for (const held of ["control", "alt", "platform", "shift"]) panel.keyDown(press("l", { [held]: true }), context);
@@ -166,7 +167,7 @@ test("the panel leaves Herdr the keys it does not handle, and every key with a m
 
 test("the header's buttons reload and open the legend", () => {
   stub.exec = shell({ gh: failed("HTTP 502") });
-  const panel = new Panel({});
+  const panel = new Panel({}, context);
   fire(byId(draw(panel), ElementId.LEGEND_BUTTON), "on_click", {}, context);
   assert.equal(panel.legendShown, true);
   fire(byId(draw(panel), ElementId.RELOAD), "on_click", {}, context);
@@ -182,15 +183,6 @@ test("the panel takes the keyboard on a press, and its edge turns accent while i
   assert.equal(last(styled(drawn, "focus"), "border_color"), THEME.accent);
   assert.equal(last(drawn, "border_color"), THEME.border);
   assert.equal(last(drawn, "bg"), THEME.background);
-});
-
-test("without a context, the panel has no keyboard focus, and still answers keys", () => {
-  const panel = new Panel({});
-  const drawn = draw(panel);
-  assert.equal(handles(drawn, "on_mouse_down:left"), false);
-  assert.deepEqual(calls(drawn, "track_focus"), []);
-  fire(drawn, "on_key_down", press("l", {}), context);
-  assert.equal(panel.legendShown, true);
 });
 
 test("a bare panel sits on the side panel's background, rounded to the sheet's corner, with no edge at rest", () => {

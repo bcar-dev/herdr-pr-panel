@@ -314,14 +314,14 @@ take its muted color. The theme colors used: `accent`, `background`, `border`, `
 **The programs it runs,** with `exec` from `herdr`, each with a 30 s timeout unless said. Through them it reaches
 api.github.com and the GitLab host.
 
-- `gh api graphql -f query=<query> -f q=<search>`. The query asks `viewer { login }` and `search(query: $q, type:
-  ISSUE, first: 50)`, and on each pull request: number, title, url, draft, dates, `headRefOid`, repository with its
-  `viewerPermission` (ADMIN, MAINTAIN and WRITE may merge) and `viewerDefaultMergeMethod`, head repository (a
-  different one, or none, is a fork), base and head branches, `mergeable`, `mergeStateStatus`, `reviewDecision`, the
-  base branch's `requiredApprovingReviewCount`, `reviewRequests(first: 10)` (a user by their name, else their login; a
-  team by its name, with its `combinedSlug`), `latestOpinionatedReviews(first: 10)`, `reviewThreads(first: 100)` with
-  each one's first comment's url, and the last commit's `statusCheckRollup` with `contexts(first: 100)`: each
-  `CheckRun` (name, status, conclusion, start, page, workflow run and workflow ids) or `StatusContext`.
+- `gh api graphql -f query=<query> -f q=<search>`. The query asks `viewer { login }` and `search(query: $q, type: ISSUE,
+  first: 50)`, and on each pull request: number, title, url, draft, `updatedAt`, `headRefOid`, repository with its
+  `viewerPermission` (ADMIN, MAINTAIN and WRITE may merge) and `viewerDefaultMergeMethod`, head repository (a different
+  one, or none, is a fork), base and head branches, `mergeable`, `mergeStateStatus`, `reviewDecision`, the base branch's
+  `requiredApprovingReviewCount`, `reviewRequests(first: 10)` (a user by their name, else their login; a team by its
+  name, with its `combinedSlug`), `latestOpinionatedReviews(first: 10)`, `reviewThreads(first: 100)` with each one's
+  first comment's url, and the last commit's `statusCheckRollup` with `contexts(first: 100)`: each `CheckRun` (name,
+  status, conclusion, start, page, workflow run and workflow ids) or `StatusContext`.
 - `gh api graphql -f query=<query>` with one alias per pull request not from a fork, such as
   `p0: repository(owner: "<owner>", name: "<repo>") { ref(qualifiedName: "refs/heads/<base>") {
   compare(headRef: "refs/heads/<head>") { behindBy } } }`. When it fails, the count stays unknown.
@@ -334,7 +334,7 @@ api.github.com and the GitLab host.
 - `gh api repos/<owner>/<repo>/actions/workflows/<id>/runs?status=success&per_page=5`: each run's length is its
   `updated_at` minus its `run_started_at`, or its `created_at`.
 - `glab api graphql [--hostname <host>] -f query=<query>`: `currentUser { username assignedMergeRequests(state:
-  opened, first: 50) }` with each one's iid, title, `webUrl`, draft, dates, branches, project ids, `conflicts`,
+  opened, first: 50) }` with each one's iid, title, `webUrl`, draft, `updatedAt`, branches, project ids, `conflicts`,
   `detailedMergeStatus`, `shouldBeRebased`, `approvalsLeft`, `resolvableDiscussionsCount`,
   `resolvedDiscussionsCount`, `diffHeadSha`, `userPermissions { canMerge }`, `project { fullPath path }`,
   `reviewers(first: 20)` with their review state, and

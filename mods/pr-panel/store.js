@@ -118,8 +118,8 @@ export function isFetching() {
  * @return {Settings}
  */
 export function readSettings() {
-  const node = findNode(/** @type {LayoutNode} */ (layout()), SLOT);
-  return parseSettings(/** @type {Record<string, unknown>} */ (node?.content?.props ?? {}));
+  const node = findNode(layout(), SLOT);
+  return parseSettings(node?.content?.props ?? {});
 }
 
 /**
@@ -173,8 +173,8 @@ function readSites(settings, previous) {
  * @param {import("./sources.js").SiteReading[]} sites GitHub's reading first
  */
 function errorOf(sites) {
-  const errors = sites.filter((site) => site.error && !site.missing).map((site) => /** @type {string} */ (site.error));
-  if (sites.every((site) => site.missing)) errors.push(/** @type {string} */ (sites[0].error));
+  const errors = sites.filter((site) => site.error && !site.missing).map((site) => site.error);
+  if (sites.every((site) => site.missing)) errors.push(sites[0].error);
   return errors.length ? errors.join(ERROR_SEPARATOR) : null;
 }
 
@@ -196,8 +196,7 @@ export async function refresh(force = false) {
     if (github.teams) setShared(Key.TEAMS, github.teams);
     const error = errorOf([github, gitlab]);
     setShared(Key.DATA, { fetchedAt: Date.now(), login: github.login ?? previous?.login ?? null,
-      gitlabLogin: gitlab.login ?? previous?.gitlabLogin ?? null, pulls, error,
-      failedOnce: Boolean(error && !previous) });
+      gitlabLogin: gitlab.login ?? previous?.gitlabLogin ?? null, pulls, error });
     noteReady(pulls, settings.readyGlowSeconds);
   } finally {
     setShared(Key.FETCHING, 0);

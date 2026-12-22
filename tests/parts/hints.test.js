@@ -205,11 +205,3 @@ test("a top-bar button's tooltip waits 0.75 s and shows on the background's colo
   ({ a } = draw(panel));
   assert.equal(last(box(a), "bg"), THEME.popover);
 });
-
-test("a tooltip can wait for any delay given", () => {
-  const hints = new Hints({ delay: 200 });
-  const { a } = draw(hints);
-  on(a, "on_mouse_move", {});
-  context.wait(200);
-  assert.equal(hints.shown, "a");
-});

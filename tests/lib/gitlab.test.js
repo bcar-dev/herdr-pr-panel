@@ -4,14 +4,14 @@ import { ReviewsWords } from "../../mods/pr-panel/lib/words.js";
 import { judge, status, summary } from "../../mods/pr-panel/lib/gates.js";
 import {
   GITLAB_QUERY, failedJobsQuery, gitlabCandidatesQuery, gitlabWorkflow, pipelineDurationsQuery, readFailedJobs,
-  readGitlabCandidates, readMergeRequest, readPipelineDurations, workflowProject,
+  readGitlabCandidates, readPipelineDurations, workflowProject,
 } from "../../mods/pr-panel/lib/gitlab.js";
 import { hostOf, projectUrl, reference } from "../../mods/pr-panel/lib/links.js";
 import {
   Action, Decision, MergeState, Mergeable, Section, Site, State, Tone,
 } from "../../mods/pr-panel/lib/model.js";
 import {
-  MERGE_SHA, NOW, PIPELINE_ID, githubPull, gitlabPull, mergeRequestNode,
+  MERGE_SHA, NOW, PIPELINE_ID, gitlabPull, mergeRequestNode,
 } from "../fixtures/pulls.js";
 
 /** The line every reviews tooltip ends with */
@@ -85,8 +85,7 @@ test("a pipeline with no page, start or id reads with none, and a merge request 
   assert.deepEqual([bare.url, bare.startedAt, bare.run], [null, "2026-12-11T11:00:00Z", null]);
   const [unstarted] = gitlabPull({ headPipeline: { status: "CREATED" } }).checks;
   assert.equal(unstarted.startedAt, null);
-  const none = gitlabPull({ headPipeline: null });
-  assert.deepEqual([none.checks, none.rollup], [[], null]);
+  assert.deepEqual(gitlabPull({ headPipeline: null }).checks, []);
 });
 
 test("a conflict is GitLab's conflicts flag or its merge status, else the branch merges", () => {

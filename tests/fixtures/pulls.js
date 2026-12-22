@@ -57,7 +57,7 @@ export function teamMembers(...logins) {
 export function githubNode(overrides = {}) {
   return {
     number: 118, title: "Retry the payment webhooks", url: PULL_URL, isDraft: false,
-    createdAt: "2026-12-09T12:00:00Z", updatedAt: "2026-12-11T10:00:00Z", headRefOid: HEAD_SHA,
+    updatedAt: "2026-12-11T10:00:00Z", headRefOid: HEAD_SHA,
     repository: { name: "storefront", nameWithOwner: "example/storefront", owner: { login: "example" },
       viewerPermission: "WRITE", viewerDefaultMergeMethod: "SQUASH" },
     headRepository: { nameWithOwner: "example/storefront" },
@@ -65,7 +65,7 @@ export function githubNode(overrides = {}) {
     reviewDecision: "APPROVED", reviewRequests: { nodes: [] },
     latestOpinionatedReviews: { nodes: [{ author: { login: "joe" }, state: "APPROVED" }] },
     reviewThreads: { nodes: [{ isResolved: true }] },
-    commits: { nodes: [{ commit: { statusCheckRollup: { state: "SUCCESS", contexts: { nodes: [checkRun()] } } } }] },
+    commits: { nodes: [{ commit: { statusCheckRollup: { contexts: { nodes: [checkRun()] } } } }] },
     ...overrides,
   };
 }
@@ -73,10 +73,9 @@ export function githubNode(overrides = {}) {
 /**
  * The commits part of a search node, whose last commit has these checks
  * @param {Record<string, unknown>[]} contexts
- * @param {string} [state] the rollup's state
  */
-export function withChecks(contexts, state = "SUCCESS") {
-  return { nodes: [{ commit: { statusCheckRollup: { state, contexts: { nodes: contexts } } } }] };
+export function withChecks(contexts) {
+  return { nodes: [{ commit: { statusCheckRollup: { contexts: { nodes: contexts } } } }] };
 }
 
 /**
@@ -86,7 +85,7 @@ export function withChecks(contexts, state = "SUCCESS") {
 export function mergeRequestNode(overrides = {}) {
   return {
     iid: "491", title: "Stop using the removed group helpers", webUrl: MERGE_URL, draft: false,
-    createdAt: "2026-12-10T09:00:00Z", updatedAt: "2026-12-11T10:00:00Z", sourceBranch: "back-7046",
+    updatedAt: "2026-12-11T10:00:00Z", sourceBranch: "back-7046",
     targetBranch: "dev", sourceProjectId: 7, targetProjectId: 7, conflicts: false, detailedMergeStatus: "MERGEABLE",
     shouldBeRebased: false, approvalsLeft: 0, resolvableDiscussionsCount: 0, resolvedDiscussionsCount: 0,
     diffHeadSha: MERGE_SHA, userPermissions: { canMerge: true },

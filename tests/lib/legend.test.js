@@ -4,19 +4,11 @@ import { judge } from "../../mods/pr-panel/lib/gates.js";
 import { LEGEND, LEGEND_STATES, findLook, findState, legendCards } from "../../mods/pr-panel/lib/legend.js";
 import { GateKind, State, Tone, Work } from "../../mods/pr-panel/lib/model.js";
 import { StatusWords } from "../../mods/pr-panel/lib/words.js";
-import { samples } from "../../mods/pr-panel/lib/samples.js";
 import { NOW, githubPull, gitlabPull } from "../fixtures/pulls.js";
 
 const { judged, work } = legendCards(NOW);
 /** A review required that nobody was asked for */
 const UNASKED = { reviewDecision: "REVIEW_REQUIRED", latestOpinionatedReviews: { nodes: [] } };
-
-test("the legend's cards are the samples, judged, with the work under way on them", () => {
-  const sample = samples(NOW);
-  assert.deepEqual(judged.map((item) => item.pull.url), sample.pulls.map((pull) => pull.url));
-  assert.deepEqual(judged[0], judge(sample.pulls[0], sample.durations, NOW));
-  assert.deepEqual(work, sample.work);
-});
 
 test("a sample has every look the legend shows, and a problem's look blocks its card there", () => {
   for (const block of LEGEND) {

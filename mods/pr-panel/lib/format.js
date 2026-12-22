@@ -17,10 +17,9 @@ export function fill(template, values) {
  * A count and its noun, such as "1 check" or "3 checks"
  * @param {number} count
  * @param {string} one
- * @param {string} [many]
  */
-export function plural(count, one, many = `${one}s`) {
-  return `${count} ${count === 1 ? one : many}`;
+export function plural(count, one) {
+  return `${count} ${count === 1 ? one : `${one}s`}`;
 }
 
 /**

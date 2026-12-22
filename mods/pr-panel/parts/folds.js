@@ -37,8 +37,6 @@ export class Folds {
     this.folds = { ...this.folds, [id]: !this.isFolded(id) };
     try {
       localStorage.setItem(FOLDED_KEY, JSON.stringify(this.folds));
-    } catch {
-      return;
-    }
+    } catch {}
   }
 }

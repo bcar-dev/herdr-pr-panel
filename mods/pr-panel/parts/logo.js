@@ -5,12 +5,9 @@ import { paint } from "./look.js";
 /** The opacity of the icon's colored parts while the panel is hidden. The button brightens when the panel shows */
 const DIM = 0.7;
 
-/**
- * Discs that breathe around the icon after a pull request turns ready to merge
- * @param {number} size the icon's size
- */
-function halo(size) {
-  const inset = (size - Halo.CORE) / 2;
+/** Discs that breathe around the icon after a pull request turns ready to merge */
+function halo() {
+  const inset = (Size.BAR_ICON - Halo.CORE) / 2;
   return div()
     .absolute()
     .inset_0()
@@ -45,7 +42,7 @@ export function logo(theme, { shown, glowing }) {
     .relative()
     .size(Size.BAR_ICON)
     .flex_none()
-    .when(glowing, (element) => element.child(halo(Size.BAR_ICON)))
+    .when(glowing, (element) => element.child(halo()))
     .child(layer(Icon.PR_BASE).text_color(paint(theme, Palette.THREADS)).opacity(opacity))
     .child(layer(Icon.PR_BRANCH).text_color(paint(theme, Palette.READY)).opacity(opacity));
 }

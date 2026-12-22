@@ -20,13 +20,10 @@ const ANCHOR = "top_center";
 /** The tooltips of one view's controls, with the one that shows and the one that waits for the pointer to rest */
 export class Hints {
   /**
-   * @param {{ delay?: number, onBar?: boolean }} [options] `delay` is how long the first tooltip waits for the pointer
-   *   to rest, in milliseconds. `onBar` is for a top-bar button's tooltips, on the background's color and after
-   *   BAR_TOOLTIP_DELAY_MS
+   * @param {{ onBar?: boolean }} [options] `onBar` is for a top-bar button's tooltips, on the background's color and
+   *   after BAR_TOOLTIP_DELAY_MS
    */
-  constructor({ onBar = false, delay = onBar ? BAR_TOOLTIP_DELAY_MS : TOOLTIP_DELAY_MS } = {}) {
-    /** @private */
-    this.delay = delay;
+  constructor({ onBar = false } = {}) {
     /** @private */
     this.onBar = onBar;
   }
@@ -106,7 +103,7 @@ export class Hints {
     }
     const visit = { id };
     this.waiting = visit;
-    context.timer.after(this.delay, (later) => {
+    context.timer.after(this.onBar ? BAR_TOOLTIP_DELAY_MS : TOOLTIP_DELAY_MS, (later) => {
       if (this.waiting === visit) this.show(id, later);
     });
   }

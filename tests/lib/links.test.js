@@ -1,16 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  GITHUB_HOST, SITE_NAMES, assignedPages, githubPath, gitlabOrigin, hostOf, projectUrl, reference, remotePath,
+  GITHUB_HOST, assignedPages, gitlabOrigin, hostOf, projectUrl, reference, remotePath,
   runPage, siteName,
 } from "../../mods/pr-panel/lib/links.js";
-import { Site } from "../../mods/pr-panel/lib/model.js";
-import { MERGE_URL, PULL_URL, githubPull, gitlabPull } from "../fixtures/pulls.js";
+import { PULL_URL, githubPull, gitlabPull } from "../fixtures/pulls.js";
 
 const SELF_MANAGED = "https://gitlab.example.com/example/catalog/-/merge_requests/12";
 
 test("each site has its name and its sign before a number", () => {
-  assert.deepEqual(SITE_NAMES, { [Site.GITHUB]: "GitHub", [Site.GITLAB]: "GitLab" });
   assert.deepEqual([siteName(githubPull()), reference(githubPull())], ["GitHub", "#118"]);
   assert.deepEqual([siteName(gitlabPull()), reference(gitlabPull())], ["GitLab", "!491"]);
 });
@@ -62,10 +60,4 @@ test("a remote on another host has no path, and the host's dots match only dots"
   assert.equal(remotePath("git@github.com:example/catalog.git", "gitlab.com"), null);
   assert.equal(remotePath("git@gitlabXcom:example/catalog.git", "gitlab.com"), null);
   assert.equal(remotePath("/code/catalog", "gitlab.com"), null);
-});
-
-test("a GitHub remote reads as its owner and repository", () => {
-  assert.equal(githubPath("git@github.com:Example/Storefront.git"), "example/storefront");
-  assert.equal(githubPath("https://github.com/example/storefront"), "example/storefront");
-  assert.equal(githubPath("git@gitlab.com:a/b.git"), null);
 });

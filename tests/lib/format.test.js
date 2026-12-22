@@ -13,11 +13,10 @@ test("a template fills the names it has a value for and keeps the others", () =>
   assert.equal(fill("no names", { job: "unit" }), "no names");
 });
 
-test("a count takes its noun in the singular for one, else the plural given or an added s", () => {
+test("a count takes its noun in the singular for one, else with an added s", () => {
   assert.equal(plural(1, "check"), "1 check");
   assert.equal(plural(0, "check"), "0 checks");
   assert.equal(plural(3, "check"), "3 checks");
-  assert.equal(plural(2, "person", "people"), "2 people");
 });
 
 test("a short list names everyone, a longer one names two and counts the rest", () => {

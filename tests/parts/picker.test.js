@@ -206,7 +206,7 @@ test("a press in the picker stays in it, so the panel keeps the keyboard in the 
 test("while the picker is open its field has the keys, and Escape closes it", () => {
   stub.exec = shell({ [CANDIDATES]: SUGGESTED });
   storeRead([githubPull(ASKING_JANE)]);
-  const panel = new Panel({});
+  const panel = new Panel({}, context);
   panel.folds.toggle(Section.APPROVAL);
   fire(byId(panel.render(THEME), SQUARE), "on_click", {}, context);
   for (const key of ["r", "l"]) panel.keyDown({ key, modifiers: {} }, context);
@@ -218,7 +218,7 @@ test("while the picker is open its field has the keys, and Escape closes it", ()
 test("the picker closes once its card is no longer drawn", () => {
   stub.exec = shell({ [CANDIDATES]: SUGGESTED });
   storeRead([githubPull(ASKING_JANE)]);
-  const panel = new Panel({});
+  const panel = new Panel({}, context);
   panel.folds.toggle(Section.APPROVAL);
   fire(byId(panel.render(THEME), SQUARE), "on_click", {}, context);
   panel.render(THEME);

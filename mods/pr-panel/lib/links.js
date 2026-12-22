@@ -1,6 +1,6 @@
 import { Site, siteOf } from "./model.js";
 
-export const SITE_NAMES = Object.freeze({ [Site.GITHUB]: "GitHub", [Site.GITLAB]: "GitLab" });
+const SITE_NAMES = Object.freeze({ [Site.GITHUB]: "GitHub", [Site.GITLAB]: "GitLab" });
 
 /** The sign before a number, as in "#12" for a pull request and "!491" for a merge request */
 const NUMBER_SIGNS = Object.freeze({ [Site.GITHUB]: "#", [Site.GITLAB]: "!" });
@@ -83,12 +83,4 @@ export function remotePath(url, host) {
   const pattern = new RegExp(`^(?:[\\w+.-]+:\\/\\/)?(?:[^@/]+@)?${escaped}(?::\\d+)?[:/](.+?)(?:\\.git)?\\/?$`, "i");
   const match = url.trim().match(pattern);
   return match ? match[1].toLowerCase() : null;
-}
-
-/**
- * A GitHub remote's "owner/repo" in lower case. Null when it is not a GitHub remote
- * @param {string} url
- */
-export function githubPath(url) {
-  return remotePath(url, GITHUB_HOST);
 }

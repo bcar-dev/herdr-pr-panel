@@ -52,11 +52,11 @@ export class Panel {
   /**
    * @param {{ bare?: boolean }} panelProps `bare` draws the panel on the side panel's own background, with no edge
    *   until it has the keyboard
-   * @param {Context} [context] the view's context, which makes the panel's keyboard focus
+   * @param {Context} context the view's context, which makes the panel's keyboard focus
    */
   constructor(panelProps, context) {
-    this.bare = Boolean(panelProps?.bare);
-    this.focus = context?.focus_handle?.() ?? null;
+    this.bare = Boolean(panelProps.bare);
+    this.focus = context.focus_handle();
     this.hints = new Hints();
     this.reloading = new Reloading();
     this.folds = new Folds();
@@ -133,9 +133,8 @@ export class Panel {
     this.picker.end();
     return v_flex()
       .id(ElementId.PANEL)
-      .when(Boolean(this.focus), (element) => element
-        .track_focus(this.focus)
-        .on_mouse_down(LEFT, () => this.focus.focus()))
+      .track_focus(this.focus)
+      .on_mouse_down(LEFT, () => this.focus.focus())
       .on_key_down((/** @type {any} */ event, /** @type {Context} */ context) => this.keyDown(event, context))
       .size_full()
       .min_w_0()
@@ -143,7 +142,7 @@ export class Panel {
       .border_1()
       .border_color(this.bare ? CLEAR : theme.border)
       .when(this.bare, (element) => element.rounded_r(SHEET_CORNER))
-      .when(Boolean(this.focus), (element) => element.focus((style) => style.border_color(theme.accent)))
+      .focus((style) => style.border_color(theme.accent))
       .text_size(Text.BODY)
       .text_color(theme.foreground)
       .when(!this.bare, (element) => element.bg(theme.background))

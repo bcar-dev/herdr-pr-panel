@@ -7,7 +7,7 @@ export const PULLS_QUERY = `query($q: String!) {
   viewer { login }
   search(query: $q, type: ISSUE, first: 50) {
     nodes { ... on PullRequest {
-      number title url isDraft createdAt updatedAt headRefOid
+      number title url isDraft updatedAt headRefOid
       repository { name nameWithOwner owner { login } viewerPermission viewerDefaultMergeMethod }
       headRepository { nameWithOwner }
       baseRefName headRefName mergeable mergeStateStatus reviewDecision
@@ -17,7 +17,7 @@ export const PULLS_QUERY = `query($q: String!) {
       } } }
       latestOpinionatedReviews(first: 10) { nodes { author { login } state } }
       reviewThreads(first: 100) { totalCount nodes { isResolved } }
-      commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes {
+      commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes {
         __typename
         ... on CheckRun { name status conclusion startedAt detailsUrl
           checkSuite { workflowRun { databaseId workflow { databaseId } } } }
@@ -208,7 +208,7 @@ function approvalsLeft(node, reviews) {
  * @return {Pull}
  */
 export function readPull(node) {
-  const rollup = node.commits?.nodes?.[0]?.commit?.statusCheckRollup ?? null;
+  const contexts = node.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts?.nodes ?? [];
   const reviews = (node.latestOpinionatedReviews?.nodes ?? []).map((/** @type {any} */ review) => ({
     login: review.author?.login ?? UNKNOWN_REVIEWER, state: review.state,
   }));
@@ -227,7 +227,6 @@ export function readPull(node) {
     base: node.baseRefName,
     head: node.headRefName,
     draft: Boolean(node.isDraft),
-    createdAt: node.createdAt,
     updatedAt: node.updatedAt,
     mergeable: node.mergeable,
     mergeState: node.mergeStateStatus,
@@ -236,8 +235,7 @@ export function readPull(node) {
     requested: asked.map((one) => one.name),
     reviewers: asked.map((one) => ({ name: one.name, id: one.login ?? one.team, group: Boolean(one.team) })),
     threads: { total: threads.length, open: open.length },
-    rollup: rollup?.state ?? null,
-    checks: (rollup?.contexts?.nodes ?? []).map(readCheck),
+    checks: contexts.map(readCheck),
     behind: null,
     site: Site.GITHUB,
     approvalsLeft: approvalsLeft(node, reviews),

@@ -119,7 +119,6 @@ test("a click on a behind branch rebases it", async () => {
   stub.exec = shell({ "gh pr update-branch": ok() });
   const { drawn } = card({}, { behind: 2 });
   const square = byId(drawn, gateId("branch"));
-  assert.equal(last(styled(square, "hover"), "border_color"), Palette.BEHIND.dark);
   fire(square, "on_click", {}, context);
   await settle();
   assert.equal(recorded.notified[0].title, "Rebased storefront#118 on dev");
@@ -225,14 +224,4 @@ test("past three reviewers, two circles show and a +N circle stands for the rest
   const more = byId(drawn, faceId(MORE_FACES));
   assert.deepEqual([texts(more), last(more, "bg"), last(more, "ml")], [["+3"], THEME.selected, -3]);
   assert.throws(() => byId(drawn, faceId("2")));
-});
-
-test("a part drawn for the legend takes no click", () => {
-  const cards = new Cards(new Hints());
-  const item = judge(githubPull({}, { behind: 2 }), {}, NOW);
-  const row = /** @type {any} */ (cards.gateRow(THEME, item, null, "legend", false));
-  assert.ok(elements(row).every((element) => !handles(element, "on_click")));
-  const ready = /** @type {any} */ (cards.status(THEME, judge(githubPull(), {}, NOW),
-    { work: null, key: "legend", interactive: false }));
-  assert.ok(elements(ready).every((element) => !handles(element, "on_click")));
 });

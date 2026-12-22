@@ -1,7 +1,8 @@
 import { div } from "gpui-kit";
-import { Icon, Palette } from "../config.js";
+import { Icon, Palette, Size } from "../config.js";
 import { themed } from "../lib/color.js";
 import { ElementId } from "./ids.js";
+import { glyph } from "./look.js";
 
 /** A reload shows for at least this long, so a quick one is still seen */
 export const RELOAD_MIN_MS = 600;
@@ -83,12 +84,11 @@ export function phaseColor(theme, phase) {
 }
 
 /**
- * The halo around a reload button of `size` while a reload runs. A child sits inside the button's border, so each ring
- * reaches out past it
+ * The halo around the reload button while a reload runs. A child sits inside the button's border, so each ring reaches
+ * out past it
  * @param {Color} color
- * @param {number} size
  */
-function halo(color, size) {
+function halo(color) {
   const solid = color.slice(0, RGB_LENGTH);
   return div()
     .id(ElementId.RELOAD_HALO)
@@ -101,25 +101,25 @@ function halo(color, size) {
       .absolute()
       .top(-(nth + 1 + BORDER))
       .left(-(nth + 1 + BORDER))
-      .size(size + 2 * (nth + 1))
+      .size(Size.ICON_BUTTON + 2 * (nth + 1))
       .rounded_full()
       .border_1()
       .border_color(/** @type {Color} */ (`${solid}${alpha}`))));
 }
 
 /**
- * The reload button, without its handlers or tooltip, which the panel adds. It is a round, ringed button whose arrows
+ * The reload button, without its handlers or tooltip, which the header adds. It is a round, ringed button whose arrows
  * light up under the pointer and breathe while a reload runs
  * @param {Theme} theme
- * @param {{ id: string, phase: string, hovered: boolean, size: number,
- *   glyph: (name: string, color: Color) => any }} button
+ * @param {string} phase
+ * @param {boolean} hovered
  */
-export function reloadButton(theme, { id, phase, hovered, size, glyph }) {
+export function reloadButton(theme, phase, hovered) {
   const color = phaseColor(theme, phase);
   return div()
-    .id(id)
+    .id(ElementId.RELOAD)
     .relative()
-    .size(size)
+    .size(Size.ICON_BUTTON)
     .flex_none()
     .flex()
     .items_center()
@@ -128,6 +128,7 @@ export function reloadButton(theme, { id, phase, hovered, size, glyph }) {
     .cursor_pointer()
     .border_1()
     .border_color(color ?? theme.border)
-    .when(phase === Phase.BUSY && Boolean(color), (element) => element.child(halo(/** @type {Color} */ (color), size)))
-    .child(glyph(PHASE_ICONS[phase] ?? Icon.REFRESH, color ?? (hovered ? theme.foreground : theme.muted)));
+    .when(phase === Phase.BUSY, (element) => element.child(halo(color)))
+    .child(glyph(PHASE_ICONS[phase] ?? Icon.REFRESH, Size.ICON,
+      color ?? (hovered ? theme.foreground : theme.muted)));
 }

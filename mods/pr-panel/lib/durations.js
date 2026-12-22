@@ -33,10 +33,9 @@ export function timeLeft(pull, durations, now) {
   /** @type {Map<number | string, { started: number, workflow: number | string }>} each run's start and workflow */
   const runs = new Map();
   for (const check of runningRuns(pull)) {
-    const started = Date.parse(/** @type {string} */ (check.startedAt));
-    const known = runs.get(/** @type {number | string} */ (check.run));
-    runs.set(/** @type {number | string} */ (check.run), { started: Math.min(known?.started ?? Infinity, started),
-      workflow: /** @type {number | string} */ (check.workflow) });
+    const started = Date.parse(check.startedAt);
+    const known = runs.get(check.run);
+    runs.set(check.run, { started: Math.min(known?.started ?? Infinity, started), workflow: check.workflow });
   }
   let longest = -Infinity;
   for (const { started, workflow } of runs.values()) {

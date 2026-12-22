@@ -258,19 +258,18 @@ test("sections order the most urgent first, then the most recently updated", () 
   assert.deepEqual(sections([]), []);
 });
 
-test("the summary counts each section, with the most urgent state among what needs you", () => {
+test("the summary counts each section", () => {
   const items = [judged(), judged({ mergeable: "CONFLICTING" }), judged({}, { behind: 2 }), judged(WAITING),
     judged({ isDraft: true })];
   const counts = summary(items);
-  assert.deepEqual([counts.needs, counts.ready, counts.approval, counts.waiting, counts.top], [2, 1, 1, 1,
-    State.CONFLICT]);
+  assert.deepEqual([counts.needs, counts.ready], [2, 1]);
   assert.equal(counts.tip, "Pull/Merge requests:");
   assert.deepEqual(counts.rows, [{ label: "Needs you", count: 2 }, { label: "Ready to merge", count: 1 },
     { label: "Waiting for approval", count: 1 }, { label: "In progress", count: 1 }]);
 });
 
 test("the summary of nothing says nothing is assigned to you", () => {
-  assert.deepEqual(summary([]), { needs: 0, ready: 0, approval: 0, waiting: 0, top: null, rows: [],
+  assert.deepEqual(summary([]), { needs: 0, ready: 0, rows: [],
     tip: "No open pull/merge request assigned to you" });
 });
 

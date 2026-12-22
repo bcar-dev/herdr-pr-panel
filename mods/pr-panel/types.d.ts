@@ -16,7 +16,7 @@ type Theme = Record<
   Color
 >;
 type LayoutNode = { id?: string; hidden?: boolean; active?: string; children?: LayoutNode[];
-  content?: { mod?: string; props?: Record<string, unknown> } };
+  content?: { props?: Record<string, unknown> } };
 /** A frozen map read by any key, such as a value GitHub or GitLab answers */
 type Lookup<T> = Readonly<Record<string, T>>;
 /** A fixed color, with one variant for dark themes and one for light themes */
@@ -27,9 +27,9 @@ type Check = {
 };
 type Pull = {
   url: string; number: number; title: string; repo: string; owner: string; nameWithOwner: string; fork: boolean;
-  base: string; head: string; draft: boolean; createdAt: string; updatedAt: string; mergeable: string;
+  base: string; head: string; draft: boolean; updatedAt: string; mergeable: string;
   mergeState: string; reviewDecision: string | null; reviews: { login: string; state: string }[]; requested: string[];
-  threads: { total: number; open: number }; rollup: string | null; checks: Check[];
+  threads: { total: number; open: number }; checks: Check[];
   behind: number | null; site?: "github" | "gitlab"; approvalsLeft: number | null;
   /** Whom the approvals left wait on, from GitLab's approval rules, by group or person. GitHub has none */
   approvers?: string[];
@@ -56,7 +56,6 @@ type Gate = { kind: string; tone: string; icon: string; text: string; tip: strin
 type Judged = { pull: Pull; gates: Gate[]; state: string; section: string; lit: number };
 type StoreData = {
   fetchedAt: number; login: string | null; gitlabLogin?: string | null; pulls: Pull[]; error: string | null;
-  failedOnce?: boolean;
 };
 /** A failed pipeline's jobs and the pipelines they ran in, each by its page */
 type FailedJobs = { jobs: string[]; pipelines: string[] };

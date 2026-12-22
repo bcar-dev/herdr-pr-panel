@@ -43,7 +43,7 @@ export function glyph(name, size, color) {
  * @param {ThemedColor} pair one of Palette
  */
 export function paint(theme, pair) {
-  return /** @type {Color} */ (themed(pair, theme.background));
+  return themed(pair, theme.background);
 }
 
 /** @param {Theme} theme */
