@@ -15,6 +15,7 @@ export const ElementId = Object.freeze({
   SECTION_WORDS: "pr-section-{section}-words",
   CARD: "pr-card-{key}",
   OPEN: "pr-open-{key}",
+  TICK: "pr-tick-{key}",
   GATE: "pr-gate-{key}-{kind}",
   STATUS: "pr-status-{key}",
   MERGE: "pr-merge-{key}",
@@ -23,6 +24,12 @@ export const ElementId = Object.freeze({
   PICKER: "pr-picker-{key}",
   PICKER_LIST: "pr-picker-{key}-list",
   PICKER_ROW: "pr-picker-{key}-row-{nth}",
+  MENU_ANCHOR: "pr-menu-{key}-anchor",
+  MENU: "pr-menu-{key}",
+  MENU_ROW: "pr-menu-{key}-row-{nth}",
+  PILL: "pr-pill",
+  PILL_COPY: "pr-pill-copy",
+  PILL_CLEAR: "pr-pill-clear",
   HINT: "{id}-hint",
 });
 

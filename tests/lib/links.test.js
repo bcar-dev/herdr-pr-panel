@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  GITHUB_HOST, assignedPages, gitlabOrigin, hostOf, projectUrl, reference, remotePath,
+  GITHUB_HOST, assignedPages, gitlabOrigin, hostOf, linkList, nameOf, projectUrl, reference, remotePath,
   runPage, siteName,
 } from "../../mods/pr-panel/lib/links.js";
 import { PULL_URL, githubPull, gitlabPull } from "../fixtures/pulls.js";
@@ -11,6 +11,14 @@ const SELF_MANAGED = "https://gitlab.example.com/example/catalog/-/merge_request
 test("each site has its name and its sign before a number", () => {
   assert.deepEqual([siteName(githubPull()), reference(githubPull())], ["GitHub", "#118"]);
   assert.deepEqual([siteName(gitlabPull()), reference(gitlabPull())], ["GitLab", "!491"]);
+});
+
+test("the copied list has a line per card: its site's Slack emoji, then its name linked to its page", () => {
+  assert.equal(nameOf(githubPull()), "storefront#118");
+  assert.equal(linkList([githubPull(), gitlabPull()]),
+    "- :github: [storefront#118](https://github.com/example/storefront/pull/118)\n"
+      + "- :gitlab: [catalog!491](https://gitlab.com/example/catalog/-/merge_requests/491)");
+  assert.equal(linkList([githubPull({}, { site: undefined })]), `- :github: [storefront#118](${PULL_URL})`);
 });
 
 test("the host comes from the page, and is GitHub's when the page has none", () => {

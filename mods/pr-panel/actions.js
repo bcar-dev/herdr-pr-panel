@@ -3,9 +3,9 @@ import { GH_TIMEOUT_MS } from "./config.js";
 import { Tool } from "./cli.js";
 import { checkoutOf, tryGit } from "./checkout.js";
 import { fixPrompt, pipelinePrompt } from "./lib/agent.js";
-import { fill } from "./lib/format.js";
+import { fill, plural } from "./lib/format.js";
 import { failedGithubJobs } from "./lib/github.js";
-import { hostOf, projectUrl, reference, siteName } from "./lib/links.js";
+import { hostOf, linkList, nameOf, projectUrl, siteName } from "./lib/links.js";
 import { Site, Work, siteOf } from "./lib/model.js";
 import { failedGitlabJobs } from "./sources.js";
 import { readSettings, refresh, setWork } from "./store.js";
@@ -19,6 +19,7 @@ const AgentTab = Object.freeze({ CONFLICTS: "conflicts", PIPELINE: "pipeline" })
 const NOTICE_MS = 3_000;
 const Level = Object.freeze({ SUCCESS: "success", ERROR: "error" });
 const Notice = Object.freeze({
+  COPIED: "Copied {links}",
   OPEN_FAILED: "Could not open {url}",
   REBASED: "Rebased {name} on {base}",
   REBASING: "{site} is rebasing {name} on {base}",
@@ -48,14 +49,19 @@ export function openPage(url) {
   exec(opener, [url]).catch(() => notify({ title: fill(Notice.OPEN_FAILED, { url }), level: Level.ERROR }));
 }
 
+/**
+ * @param {Pull[]} pulls
+ * @param {Context} context
+ */
+export function copyLinks(pulls, context) {
+  context.write_to_clipboard(linkList(pulls));
+  notify({ title: fill(Notice.COPIED, { links: plural(pulls.length, "link") }), level: Level.SUCCESS,
+    timeout: NOTICE_MS });
+}
+
 /** @param {unknown} error */
 function messageOf(error) {
   return error instanceof Error ? error.message : String(error);
-}
-
-/** @param {Pull} pull */
-function nameOf(pull) {
-  return `${pull.repo}${reference(pull)}`;
 }
 
 /** @param {[string, string[]]} command */

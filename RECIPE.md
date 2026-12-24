@@ -52,7 +52,9 @@ the theme's accent color while the panel has the keyboard. Its text is 13 px, in
   - the title line, 20 px high with 6 px gaps: the repository's name in 12 px muted, the number in 12 px dim (`#12`
     on GitHub, `!491` on GitLab), the title in the foreground color (muted for a draft), cut with an ellipsis, a
     "Draft" mark on a draft (11 px muted, 4 px padding, 5 px corners, a 1 px border), and the age in 12 px dim:
-    "now", "12m", "5h" or "3d";
+    "now", "12m", "5h" or "3d". On a card under the pointer, or ticked, a tick box takes the age's place, whose room
+    it keeps: a 14 px mark with 4 px corners in a 20 px target, edged with the theme's input color, or filled with the
+    accent with a 10 px `check` in the background color once ticked;
   - the gate row, 4 px gaps: four 20 px squares with 5 px corners and a 1 px border in the theme's border color, each
     with a 12 px icon, then 4 px and the status in 12 px medium, cut with an ellipsis on a narrow card.
 
@@ -87,6 +89,15 @@ The faces are 16 px circles with white 7.5 px bold initials ("JD" for "Jane Doe"
 of six colors that the name always picks (`#1b8a7e`, `#c8653a`, `#3f74d9`, `#7461e0`, `#2f8f55`, `#c24f84`), ringed
 1 px in the card's color. Each overlaps the one before by 3 px. Up to three show; with more, two show and a "+N"
 circle on the theme's selected color stands for the rest.
+
+**The card's menu,** which a right-click opens at the pointer: 228 px wide, 4 px padding, 8 px corners, the popover
+color, a 1 px border, a large shadow, 31 px rows with a 14 px muted icon, 13 px text and the shortcut's keys. It holds
+"Copy link" `⌘` `C`, "Select" or "Deselect" `X`, and "Open on GitHub". On one of several ticked cards it holds
+"Copy 3 links" and "Clear selection" `Esc`.
+
+**The pill of the ticked cards,** in its own strip under the list, which grows from 0 to 58 px in 180 ms: 42 px high,
+8 px under the strip's top, round ends, the popover color, a border and a shadow. It reads "2 selected", then a "Copy
+links" button with `copy-diffs`, and a borderless cross.
 
 **Before the first read,** three card shapes pulse, their opacity swinging between 0.35 and 0.8 every 1.4 s: 8 px
 bars 54 and 28 px wide for the repository and the number, a title bar 150, 120 then 90 px wide, and four 20 px high
@@ -173,7 +184,14 @@ Within a section the most urgent card comes first, then the most recently update
 - A section's heading folds or opens it ("Hide needs you", "Show needs you"); the choice survives restarts.
 - The top-bar button shows or hides the panel. A key bound to `pr-panel.toggle` does the same.
 - While the panel has the keyboard, which a click in it gives, R reloads, L shows or hides the legend, and Escape
-  disarms an armed Merge button, else hides the legend. Keys pressed with a modifier go to Herdr.
+  disarms an armed Merge button, else hides the legend, else clears the selection. X ticks the card under the pointer,
+  and with Shift every card from the last one ticked. `⌘` `C` (`Ctrl` `C` off macOS) copies. Keys pressed
+  with another modifier go to Herdr.
+
+**Copying links.** A copy takes the ticked cards in the list's order, else the card under the pointer; a menu copies
+what it was opened on. Each gives a line, `- :github: [storefront#118](<url>)` or `- :gitlab: [catalog!491](<url>)`,
+with Slack's emoji names. A toast says "Copied 2 links" for 3 seconds and the selection stays. A card that leaves the
+list is unticked; one in a folded section stays ticked, but a range skips it.
 
 **Rebasing.** GitHub's "Update branch" with a rebase, or GitLab's rebase, which runs in the background. While it runs
 the branch square shows `progress` in the accent color and the status says "Rebasing on GitHub". Then a toast says
@@ -277,9 +295,10 @@ agent), `repos` (folders whose sub-folders hold clones) and `ready_glow_seconds`
   `cache.js` tells whether a cached value is still fresh; `gates.js` judges the squares, the state, the section, the
   status and the button's counts; `model.js` the
   closed sets; `words.js` every text, with `{name}` slots that `fill` in `format.js` fills; `durations.js` the time
-  left, from `LEARNED_RUNS = 5`; `faces.js`, `links.js`, `agent.js`, `settings.js`, `color.js`; `samples/` and
+  left, from `LEARNED_RUNS = 5`; `faces.js`, `links.js`, `keys.js`, `selection.js`, `agent.js`, `settings.js`, `color.js`; `samples/` and
   `legend.js`, the made-up cards the legend is drawn from.
-- `parts/`: `panel.js` (`SHEET_CORNER = 11`), `header.js`, `cards.js`, `arming.js` (`ARMED_MS = 4_000`), `look.js`
+- `parts/`: `panel.js` (`SHEET_CORNER = 11`), `header.js`, `cards.js`, `arming.js` (`ARMED_MS = 4_000`), `ticks.js`, `menu.js`,
+  `pill.js`, `shortcuts.js`, `look.js`
   (`CardLift.REST = 0.04`, `CardLift.HOVER = 0.075`, `Emphasis.LIT_FILL = 0.12`, `Emphasis.LIT_EDGE = 0.34`,
   `Emphasis.READY_EDGE = 0.34`), `legend-view.js` (`NAME_WIDTH = 92`), `empty.js` (`PLACEHOLDERS = 3`), `folds.js`,
   `button.js`, `logo.js` (`DIM = 0.7`), `reload.js` (`RELOAD_MIN_MS = 600`, `RESULT_MS = 700`), `hints.js`
@@ -290,7 +309,7 @@ agent), `repos` (folders whose sub-folders hold clones) and `ready_glow_seconds`
 The scales: `Size.BAND = 35`, `Size.CONTROL = 28`, `Size.BAR_PADDING = 9`, `Size.BAR_ICON = 19.2`,
 `Size.HEADER = 42`, `Size.ICON = 14`, `Size.ICON_BUTTON = 26`, `Size.SECTION = 32`, `Size.GATE = 20`,
 `Size.GATE_ICON = 12`, `Size.FACE = 16`, `Size.FACE_OVERLAP = 3`; `Text.BODY = 13`, `Text.SMALL = 12`,
-`Text.BAR = 12.5`, `Text.HEADING = 14`, `Text.CAPTION = 11`, `Text.FACE = 7.5`; `Radius.CARD = 8`,
+`Text.BAR = 12.5`, `Text.HEADING = 14`, `Text.CAPTION = 11`, `Text.FACE = 7.5`; `Radius.CARD = 8`, `Radius.MARK = 4`,
 `Radius.GATE = 5`, `Radius.CONTROL = 7`; spaces of 2, 4, 6, 8, 12 and 16 px. The glow: `Halo.CORE = 16`,
 `Halo.ALPHA = "1a"`, a period of 5000 ms.
 
@@ -361,10 +380,10 @@ api.github.com and the GitLab host.
 `svg` from `gpui-kit`; `h_flex`, `v_flex` and `Popup` from `gpui-base`. The pulses use `loop("opacity", { from, to,
 period })`. The keyboard uses `context.focus_handle()`, `track_focus`, `focus` and `on_key_down`.
 
-**Its art:** Lucide's `book-open`, `check`, `circle-check`, `circle-dashed`, `circle-x`, `file-diff`, `git-branch`,
+**Its art:** Lucide's `book-open`, `check`, `circle-check`, `circle-dashed`, `circle-x`, `external-link`, `file-diff`, `git-branch`,
 `git-merge`, `git-pull-request`, `message-square`, `message-square-more`, `refresh-cw`, `triangle-alert`, `user-check`
 and `users`, under the ISC license in `icons/LUCIDE-LICENSE.txt`; `pr-base` and `pr-branch`, Lucide's
-`git-pull-request` cut in two; and the mod's own MIT-licensed `caret-down`, `caret-right`, `passed` and `progress`.
+`git-pull-request` cut in two; and the mod's own MIT-licensed `caret-down`, `caret-right`, `close`, `copy-diffs`, `passed` and `progress`.
 
 ## Watch out
 
@@ -390,8 +409,10 @@ and `users`, under the ISC license in `icons/LUCIDE-LICENSE.txt`; `pr-base` and 
   and `size_full`, anchored `top_center`, and set its `content` only while it shows. A control takes one hover
   handler, so the tooltip's handler also does the control's own hover work. A control that stops its presses must
   hide the tooltip itself.
-- **A view gets keys only while it has focus:** make a focus handle, `track_focus` it and focus it on a press. Leave
-  keys with a modifier to Herdr.
+- **A view gets keys only while it has focus:** make a focus handle, `track_focus` it and focus it on a press. Leave keys with a
+  modifier to Herdr, except the copy's.
+- **Pointer positions are in window pixels,** and Herdr scales lengths by the zoom: divide a position by
+  `settings().zoom` before placing the menu there.
 - **A missing program rejects `exec`; a failing one resolves** with a nonzero code. Read the rejection as "not
   installed" and leave the site out; keep a failing tool (signed out, offline) as an error. `glab` starts its errors
   with `glab: `.
@@ -436,6 +457,8 @@ and `users`, under the ISC license in `icons/LUCIDE-LICENSE.txt`; `pr-base` and 
 - L shows the legend, where every row has its squares; L or Escape goes back.
 - A ready card you may merge shows Merge; a first click arms it, and 4 s later, Escape or moving away disarms it. With
   scripted `gh` and `glab` answers, a second click runs the merge command above, then reads again.
+- A right-click on a card copies its link. With two cards ticked, the pill and the menu copy both, one line each, in the
+  list's order.
 - A folded section stays folded after Herdr restarts; Waiting for approval starts folded.
 - A tooltip opens after the pointer rests 1 s, and the next one along the row opens at once.
 - A pull request that turns ready to merge makes the button glow for 30 seconds.

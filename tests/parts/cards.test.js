@@ -57,7 +57,8 @@ async function settle() {
 test("a card's title line shows the repository, the number, the title and how long ago it changed", () => {
   const { drawn } = card();
   assert.equal(drawn.$id, CARD);
-  assert.deepEqual(texts(byId(drawn, OPEN)), ["storefront", "#118", "Retry the payment webhooks", "2h"]);
+  assert.deepEqual(texts(byId(drawn, OPEN)), ["storefront", "#118", "Retry the payment webhooks"]);
+  assert.deepEqual(texts(drawn.$children[0]).at(-1), "2h");
 });
 
 test("the title line opens the pull request, and says on which site", async () => {
@@ -71,7 +72,7 @@ test("the title line opens the pull request, and says on which site", async () =
 
 test("a draft's title is dimmed, with a draft mark", () => {
   const title = byId(card({ isDraft: true }).drawn, OPEN);
-  assert.deepEqual(texts(title), ["storefront", "#118", "Retry the payment webhooks", "Draft", "2h"]);
+  assert.deepEqual(texts(title), ["storefront", "#118", "Retry the payment webhooks", "Draft"]);
   assert.equal(last(title.$children[2], "text_color"), THEME.muted);
   assert.equal(last(byId(card().drawn, OPEN).$children[2], "text_color"), THEME.foreground);
 });

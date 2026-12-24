@@ -53,6 +53,22 @@ reviewers, and shows each choice at once. Escape or a click outside closes it.
 The squares only act: rebase, start an agent or pick reviewers. A square with nothing to do takes no click, and none
 opens a page. The card's title line opens the pull/merge request.
 
+## Copying links
+
+A right-click on a card opens a menu to copy its link, select it or open it. To copy several at once, tick the box that
+takes the place of a card's age under the pointer: Shift and a click ticks a range, and a pill under the list then
+copies them all or clears the selection. The links paste as a list, in the panel's order, ready for Slack:
+
+```text
+- :github: [storefront#118](https://github.com/example/storefront/pull/118)
+- :gitlab: [catalog!491](https://gitlab.com/example/catalog/-/merge_requests/491)
+```
+
+With the keyboard in the panel, which a click in it gives, X
+ticks the card under the pointer (Shift and X a range), `Cmd+C` (`Ctrl+C` off macOS) copies the ticked cards or else
+the one under the pointer, and Escape clears the selection. A selection
+stays after a copy, and a card in a folded section stays selected.
+
 ## Sections
 
 Cards sort into four sections.

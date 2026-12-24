@@ -1,8 +1,10 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
+import * as actions from "../actions.js";
 import { Icon, Size, Space, Text } from "../config.js";
 import { fill } from "../lib/format.js";
 import { judge, sections } from "../lib/gates.js";
+import { Keys } from "../lib/keys.js";
 import * as store from "../store.js";
 import { Arming } from "./arming.js";
 import { Cards } from "./cards.js";
@@ -13,11 +15,15 @@ import { Hints } from "./hints.js";
 import { ElementId } from "./ids.js";
 import { legendView } from "./legend-view.js";
 import { CLEAR, glyph } from "./look.js";
+import { Menu } from "./menu.js";
 import { Picker } from "./picker.js";
+import { pill } from "./pill.js";
 import { Reloading } from "./reload.js";
+import { pressed } from "./shortcuts.js";
+import { Ticks } from "./ticks.js";
 
-const Key = Object.freeze({ RELOAD: "r", LEGEND: "l", ESCAPE: "escape" });
 const LEFT = "left";
+const RIGHT = "right";
 /**
  * The radius of the layout sheet's outer corners, which are the side panel's right corners. A bare panel rounds its
  * edge to match, so the accent edge of focus follows the corner instead of being cut by it
@@ -30,12 +36,6 @@ const ListWords = Object.freeze({
   SHOW: "Show {section}",
   HIDE: "Hide {section}",
 });
-
-/** @param {any} event */
-function modified(event) {
-  const { control, alt, platform, shift } = event.modifiers ?? {};
-  return Boolean(control || alt || platform || shift);
-}
 
 export class Panel {
   legendShown = false;
@@ -55,7 +55,9 @@ export class Panel {
     this.folds = new Folds();
     this.arming = new Arming();
     this.picker = new Picker();
-    this.cards = new Cards(this.hints, this.arming, this.picker);
+    this.ticks = new Ticks();
+    this.menu = new Menu(this.ticks);
+    this.cards = new Cards(this.hints, this.arming, this.picker, this.ticks, this.menu);
     this.header = new Header(this.hints, {
       reload: (context) => this.reloadNow(context),
       legend: (context) => this.showLegend(!this.legendShown, context),
@@ -82,26 +84,50 @@ export class Panel {
    */
   keyDown(event, context) {
     if (this.picker.opened) {
-      if (event.key !== Key.ESCAPE) return;
+      if (!pressed(event, Keys.ESCAPE)) return;
       this.picker.close(context);
       context.stop_propagation();
       return;
     }
-    if (modified(event)) return;
-    if (event.key === Key.RELOAD) this.reloadNow(context);
-    else if (event.key === Key.LEGEND) this.showLegend(!this.legendShown, context);
-    else if (event.key !== Key.ESCAPE || !this.escape(context)) return;
-    context.stop_propagation();
+    if (this.menu.opened ? this.menu.key(event, context) : this.shortcut(event, context)) context.stop_propagation();
   }
 
   /**
-   * Tells whether it did either
+   * Tells whether it took the key
+   * @param {any} event
+   * @param {Context} context
+   * @private
+   */
+  shortcut(event, context) {
+    if (pressed(event, Keys.ESCAPE)) return this.escape(context);
+    if (pressed(event, Keys.RELOAD)) this.reloadNow(context);
+    else if (pressed(event, Keys.LEGEND)) this.showLegend(!this.legendShown, context);
+    else if (this.legendShown) return false;
+    else if (pressed(event, Keys.TICK)) return this.ticks.tickPointed(Boolean(event.modifiers?.shift), context);
+    else if (pressed(event, Keys.COPY)) return this.copyTargets(context);
+    else return false;
+    return true;
+  }
+
+  /**
+   * Tells whether there was a card to copy
+   * @param {Context} context
+   * @private
+   */
+  copyTargets(context) {
+    const targets = this.ticks.targets();
+    if (targets.length) actions.copyLinks(targets, context);
+    return targets.length > 0;
+  }
+
+  /**
+   * Undoes one thing at a time. Tells whether there was any
    * @param {Context} context
    * @private
    */
   escape(context) {
     if (this.arming.disarm(context)) return true;
-    if (!this.legendShown) return false;
+    if (!this.legendShown) return this.ticks.clear(context);
     this.showLegend(false, context);
     return true;
   }
@@ -112,14 +138,17 @@ export class Panel {
     const current = store.data();
     this.hints.begin();
     this.picker.begin();
+    this.menu.begin();
     const header = this.header.render(theme, current, { phase: this.reloading.phase, legendShown: this.legendShown });
     const body = this.legendShown ? legendView(theme, this.cards, now) : this.list(theme, current, now);
     this.hints.end();
     this.picker.end();
+    this.menu.end();
     return v_flex()
       .id(ElementId.PANEL)
       .track_focus(this.focus)
       .on_mouse_down(LEFT, () => this.focus.focus())
+      .on_mouse_down(RIGHT, () => this.focus.focus())
       .on_key_down((/** @type {any} */ event, /** @type {Context} */ context) => this.keyDown(event, context))
       .size_full()
       .min_w_0()
@@ -132,7 +161,8 @@ export class Panel {
       .text_color(theme.foreground)
       .when(!this.bare, (element) => element.bg(theme.background))
       .child(header)
-      .child(body);
+      .child(body)
+      .when(!this.legendShown, (element) => element.child(pill(theme, this.ticks)));
   }
 
   /**
@@ -149,15 +179,19 @@ export class Panel {
       .px(Space.M)
       .pb(Space.M);
     if (!current) return list.children(placeholders(theme));
-    if (current.error && !current.pulls.length) {
+    const judged = current.pulls.map((pull) => judge(pull, store.durations(), now));
+    const shown = sections(judged);
+    this.ticks.show(shown.flatMap((section) => section.items.map((item) => item.pull)), shown
+      .filter((section) => !this.folds.isFolded(section.id))
+      .flatMap((section) => section.items.map((item) => item.pull.url)));
+    if (current.error && !judged.length) {
       return list.child(message(theme, Icon.CIRCLE_DASHED, ListWords.UNREADABLE, current.error));
     }
-    const judged = current.pulls.map((pull) => judge(pull, store.durations(), now));
     if (!judged.length) {
       return list.child(message(theme, Icon.GIT_PULL_REQUEST, ListWords.NONE, ListWords.NONE_DETAIL));
     }
     const work = store.work();
-    return list.children(sections(judged).map((section, nth) => this.section(theme, section, nth, work, now)));
+    return list.children(shown.map((section, nth) => this.section(theme, section, nth, work, now)));
   }
 
   /**

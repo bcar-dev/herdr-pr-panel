@@ -21,6 +21,22 @@ export function reference(pull) {
   return `${NUMBER_SIGNS[siteOf(pull)]}${pull.number}`;
 }
 
+/**
+ * Such as "storefront#118"
+ * @param {Pull} pull
+ */
+export function nameOf(pull) {
+  return `${pull.repo}${reference(pull)}`;
+}
+
+/**
+ * A Markdown list, each line starting with the Slack emoji of its site
+ * @param {Pull[]} pulls
+ */
+export function linkList(pulls) {
+  return pulls.map((pull) => `- :${siteOf(pull)}: [${nameOf(pull)}](${pull.url})`).join("\n");
+}
+
 /** @param {Pull} pull */
 export function hostOf(pull) {
   return String(pull.url).match(HOST)?.[1] ?? GITHUB_HOST;

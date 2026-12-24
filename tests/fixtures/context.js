@@ -21,6 +21,8 @@ export function fakeContext() {
   const context = {
     notified: 0,
     stopped: 0,
+    /** @type {string | null} */
+    clipboard: null,
     /** @type {Promise<unknown>[]} */
     spawned: [],
     /** @type {{ at: number, run: (context: any) => void }[]} */
@@ -28,6 +30,8 @@ export function fakeContext() {
     /** @type {{ ms: number, run: (context: any) => void }[]} */
     repeats: [],
     notify() { context.notified += 1; },
+    /** @param {string} text */
+    write_to_clipboard(text) { context.clipboard = text; },
     stop_propagation() { context.stopped += 1; },
     /** @param {(context: any) => Promise<unknown>} work */
     spawn(work) { context.spawned.push(work(context)); },
