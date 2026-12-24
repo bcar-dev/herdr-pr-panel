@@ -183,7 +183,9 @@ Within a section the most urgent card comes first, then the most recently update
   `https://github.com/pulls/assigned`, and GitLab's merge requests assigned to you on the GitLab they come from.
 - A section's heading folds or opens it ("Hide needs you", "Show needs you"); the choice survives restarts.
 - The top-bar button shows or hides the panel. A key bound to `pr-panel.toggle` does the same.
-- While the panel has the keyboard, which a click in it gives, R reloads, L shows or hides the legend, and Escape
+- The panel takes the keyboard once the pointer has rested on it for `HOVER_FOCUS_MS = 150`, or on a click in it, and
+  gives it back with `pane.focus` when the pointer leaves, unless its menu or reviewers' picker is open.
+- While the panel has the keyboard, R reloads, L shows or hides the legend, and Escape
   disarms an armed Merge button, else hides the legend, else clears the selection. X ticks the card under the pointer,
   and with Shift every card from the last one ticked. `⌘` `C` (`Ctrl` `C` off macOS) copies. Keys pressed
   with another modifier go to Herdr.
@@ -298,7 +300,7 @@ agent), `repos` (folders whose sub-folders hold clones) and `ready_glow_seconds`
   left, from `LEARNED_RUNS = 5`; `faces.js`, `links.js`, `keys.js`, `selection.js`, `agent.js`, `settings.js`, `color.js`; `samples/` and
   `legend.js`, the made-up cards the legend is drawn from.
 - `parts/`: `panel.js` (`SHEET_CORNER = 11`), `header.js`, `cards.js`, `arming.js` (`ARMED_MS = 4_000`), `ticks.js`, `menu.js`,
-  `pill.js`, `shortcuts.js`, `look.js`
+  `pill.js`, `shortcuts.js`, `keyboard.js`, `look.js`
   (`CardLift.REST = 0.04`, `CardLift.HOVER = 0.075`, `Emphasis.LIT_FILL = 0.12`, `Emphasis.LIT_EDGE = 0.34`,
   `Emphasis.READY_EDGE = 0.34`), `legend-view.js` (`NAME_WIDTH = 92`), `empty.js` (`PLACEHOLDERS = 3`), `folds.js`,
   `button.js`, `logo.js` (`DIM = 0.7`), `reload.js` (`RELOAD_MIN_MS = 600`, `RESULT_MS = 700`), `hints.js`
@@ -373,9 +375,9 @@ api.github.com and the GitLab host.
 - `open <url>` on macOS, `xdg-open <url>` on Linux (`window().platform`), for `https://` addresses only.
 
 **From Herdr:** from `herdr`, `exec`, `run` (`layout.resize`, `layout.select`, `layout.show`, `layout.hide`,
-`space.new` with `name`, `folder`, `tab`, `argv` and `task`), `notify`, `layout`, `props`, `settings` (its `zoom`),
+`pane.focus`, `space.new` with `name`, `folder`, `tab`, `argv` and `task`), `notify`, `layout`, `props`, `settings` (its `zoom`),
 `theme`, `window` (its `platform` and `visible`), `checking`, `nextCommand`, `shared`, `setShared`, `knownAgents`,
-`panes`, `spaces`, `home`, `appHome` and `readTextFile` (for `worktrees.directory` in `settings.json`, by default
+`focused`, `panes`, `spaces`, `home`, `appHome` and `readTextFile` (for `worktrees.directory` in `settings.json`, by default
 `~/.herdr/worktrees`); the global `localStorage` (the folded sections, under `pr-panel/folded`); `View`, `div` and
 `svg` from `gpui-kit`; `h_flex`, `v_flex` and `Popup` from `gpui-base`. The pulses use `loop("opacity", { from, to,
 period })`. The keyboard uses `context.focus_handle()`, `track_focus`, `focus` and `on_key_down`.
@@ -409,7 +411,8 @@ and `users`, under the ISC license in `icons/LUCIDE-LICENSE.txt`; `pr-base` and 
   and `size_full`, anchored `top_center`, and set its `content` only while it shows. A control takes one hover
   handler, so the tooltip's handler also does the control's own hover work. A control that stops its presses must
   hide the tooltip itself.
-- **A view gets keys only while it has focus:** make a focus handle, `track_focus` it and focus it on a press. Leave keys with a
+- **A view gets keys only while it has focus:** make a focus handle, `track_focus` it and focus it on a press or once the
+  pointer rests on it. Give it back when the pointer leaves, or what is typed next goes to the panel. Leave keys with a
   modifier to Herdr, except the copy's.
 - **Pointer positions are in window pixels,** and Herdr scales lengths by the zoom: divide a position by
   `settings().zoom` before placing the menu there.

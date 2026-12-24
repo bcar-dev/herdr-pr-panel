@@ -42,7 +42,7 @@ export function fakeContext() {
       every(ms, run) { context.repeats.push({ ms, run }); },
     },
     focus_handle() {
-      return { focused: 0, focus() { this.focused += 1; } };
+      return { focused: 0, focus() { this.focused += 1; }, is_focused() { return this.focused > 0; } };
     },
     /** @param {number} ms */
     wait(ms) {
