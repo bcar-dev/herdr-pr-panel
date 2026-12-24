@@ -7,15 +7,18 @@ import { faceColor, faces, initials } from "../lib/faces.js";
 import { age, fill } from "../lib/format.js";
 import { status } from "../lib/gates.js";
 import { reference, siteName } from "../lib/links.js";
+import { Keys } from "../lib/keys.js";
 import { Action, State, Tone, WORK_GATES } from "../lib/model.js";
 import { CardKey, ElementId, MORE_FACES } from "./ids.js";
 import {
   CardLift, Emphasis, FACE_INK, cardColor, gateColor, glyph, readyColor, workWords,
 } from "./look.js";
+import { shortcutCaps } from "./shortcuts.js";
 
 const CardWords = Object.freeze({
   OPEN: "Open {key} on {site}",
   DRAFT: "Draft",
+  SELECT: "Select it to copy several links, with Shift for a range",
   CLICK_TO_OPEN: "Click to open it on {site}",
   READY_TIP: "Every gate passes\n{open}",
   STATUS_TIP: "{status}\n{open}",
@@ -27,6 +30,10 @@ const MergeWords = Object.freeze({
   TIP: "Every gate passes\nClick to merge into {base}, then click again to confirm",
   ARMED_TIP: "Click again to merge into {base}\nEsc, waiting or moving away cancels",
 });
+
+const RIGHT = "right";
+/** The box's mark is smaller than the box, which passes the card's text by `OVERHANG` so the two end together */
+const Tick = Object.freeze({ MARK: 14, CHECK: 10, OVERHANG: 3 });
 
 /** @param {Judged} item */
 function mergeable(item) {
@@ -45,14 +52,20 @@ export class Cards {
    * @param {import("./hints.js").Hints} hints
    * @param {import("./arming.js").Arming} [arming] the armed Merge button. The legend's cards have none
    * @param {import("./picker.js").Picker} [picker] the reviewers' picker. The legend's cards have none
+   * @param {import("./ticks.js").Ticks} [ticks] the cards ticked. The legend's cards have none
+   * @param {import("./menu.js").Menu} [menu] the right-click's menu. The legend's cards have none
    */
-  constructor(hints, arming, picker) {
+  constructor(hints, arming, picker, ticks, menu) {
     /** @private */
     this.hints = hints;
     /** @private */
     this.arming = arming;
     /** @private */
     this.picker = picker;
+    /** @private */
+    this.ticks = ticks;
+    /** @private */
+    this.menu = menu;
   }
 
   /**
@@ -77,21 +90,35 @@ export class Cards {
       .border_color(edge)
       .bg(cardColor(theme))
       .hover((style) => style.bg(cardColor(theme, CardLift.HOVER)))
-      .child(this.hints.on(theme, this.titleLine(theme, pull, key, now), fill(ElementId.OPEN, { key }),
-        fill(CardWords.OPEN, { key, site: siteName(pull) })))
-      .child(this.gateRow(theme, item, work, key, true));
+      .child(h_flex()
+        .gap(Space.S)
+        .items_center()
+        .child(this.hints.on(theme, this.titleLine(theme, pull, key), fill(ElementId.OPEN, { key }),
+          fill(CardWords.OPEN, { key, site: siteName(pull) })))
+        .child(this.ageOrTick(theme, pull, key, now)))
+      .child(this.gateRow(theme, item, work, key, true))
+      .when(Boolean(this.ticks), (element) => element
+        .on_hover((hovered, context) => this.ticks.point(pull.url, hovered, context)))
+      .when(Boolean(this.menu), (element) => element
+        .relative()
+        .on_mouse_down(RIGHT, (event, context) => {
+          this.hints.press(context);
+          this.menu.open(pull, event, context);
+        })
+        .children(this.menu.anchor(theme, pull, key)));
   }
 
   /**
    * @param {Theme} theme
    * @param {Pull} pull
    * @param {string} key
-   * @param {number} now
    * @private
    */
-  titleLine(theme, pull, key, now) {
+  titleLine(theme, pull, key) {
     return h_flex()
       .id(fill(ElementId.OPEN, { key }))
+      .flex_1()
+      .min_w_0()
       .h(Size.GATE)
       .gap(Space.S)
       .items_center()
@@ -113,8 +140,68 @@ export class Cards {
         .border_color(theme.border)
         .text_size(Text.CAPTION)
         .text_color(theme.muted)
-        .child(CardWords.DRAFT)))
-      .child(div().flex_none().text_size(Text.SMALL).text_color(theme.dim).child(age(pull.updatedAt, now)));
+        .child(CardWords.DRAFT)));
+  }
+
+  /**
+   * The age keeps its room under the tick box, so the title does not move when the box takes its place
+   * @param {Theme} theme
+   * @param {Pull} pull
+   * @param {string} key
+   * @param {number} now
+   * @private
+   */
+  ageOrTick(theme, pull, key, now) {
+    const ticked = Boolean(this.ticks?.has(pull.url));
+    const shows = ticked || Boolean(this.ticks?.isPointed(pull.url));
+    return h_flex()
+      .relative()
+      .flex_none()
+      .h(Size.GATE)
+      .min_w(Size.GATE)
+      .items_center()
+      .justify_end()
+      .child(div()
+        .text_size(Text.SMALL)
+        .text_color(theme.dim)
+        .when(shows, (element) => element.invisible())
+        .child(age(pull.updatedAt, now)))
+      .when(shows, (element) => element.child(div()
+        .absolute()
+        .top(0)
+        .right(-Tick.OVERHANG)
+        .child(this.tickBox(theme, pull, key, ticked))));
+  }
+
+  /**
+   * @param {Theme} theme
+   * @param {Pull} pull
+   * @param {string} key
+   * @param {boolean} ticked
+   * @private
+   */
+  tickBox(theme, pull, key, ticked) {
+    const id = fill(ElementId.TICK, { key });
+    const box = h_flex()
+      .id(id)
+      .role("check_box")
+      .checked(ticked)
+      .size(Size.GATE)
+      .items_center()
+      .justify_center()
+      .cursor_pointer()
+      .on_click((/** @type {any} */ event, /** @type {Context} */ context) => this.ticks
+        .tick(pull.url, Boolean(event.modifiers?.shift), context))
+      .child(h_flex()
+        .size(Tick.MARK)
+        .items_center()
+        .justify_center()
+        .rounded(Radius.MARK)
+        .border_1()
+        .border_color(ticked ? theme.accent : theme.input)
+        .bg(ticked ? theme.accent : theme.background)
+        .when(ticked, (element) => element.child(glyph(Icon.CHECK, Tick.CHECK, theme.background))));
+    return this.hints.on(theme, box, id, CardWords.SELECT, { caps: shortcutCaps(Keys.TICK) });
   }
 
   /**

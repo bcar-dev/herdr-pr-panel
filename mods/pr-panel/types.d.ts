@@ -52,5 +52,6 @@ type FailedJobs = { jobs: string[]; pipelines: string[] };
 type WorkMark = { what: string; at: number };
 type Settings = { search: string; fixPrompt: string; pipelinePrompt: string; agent: string | string[]; repos: string[];
   readyGlowSeconds: number; gitlab: boolean; gitlabHost: string };
+type KeyShortcut = { key: string; anyShift?: boolean; command?: boolean };
 type Drawing = { work: string | null; key: string; interactive: boolean };
 type Look = { tone: string; name: string; work?: string; line?: string };

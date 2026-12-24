@@ -7,7 +7,7 @@ export const SLOT = "pull-requests";
 export const NAME = "Pull/Merge requests";
 export const DEFAULT_BUTTON_BLOCK = "pr-panel-button";
 
-/** The icons in icons/. Each is Lucide's, except progress and passed */
+/** The icons in icons/. Each is Lucide's, except the carets, close, copy-diffs, passed and progress */
 export const Icon = Object.freeze({
   BOOK_OPEN: "book-open",
   CARET_DOWN: "caret-down",
@@ -16,6 +16,9 @@ export const Icon = Object.freeze({
   CIRCLE_CHECK: "circle-check",
   CIRCLE_DASHED: "circle-dashed",
   CIRCLE_X: "circle-x",
+  CLOSE: "close",
+  COPY_DIFFS: "copy-diffs",
+  EXTERNAL_LINK: "external-link",
   FILE_DIFF: "file-diff",
   GIT_BRANCH: "git-branch",
   GIT_MERGE: "git-merge",
@@ -56,7 +59,7 @@ export const CLONE_TIMEOUT_MS = 600_000;
 
 export const Text = Object.freeze({ FACE: 7.5, CAPTION: 11, SMALL: 12, BAR: 12.5, BODY: 13, HEADING: 14 });
 export const Space = Object.freeze({ XXS: 2, XS: 4, S: 6, M: 8, L: 12, XL: 16 });
-export const Radius = Object.freeze({ GATE: 5, ROW: 6, CONTROL: 7, CARD: 8 });
+export const Radius = Object.freeze({ MARK: 4, GATE: 5, ROW: 6, CONTROL: 7, CARD: 8 });
 export const Size = Object.freeze({
   BAND: 35, BAR_PADDING: 9, CONTROL: 28, BAR_ICON: 19.2, HEADER: 42, ICON: 14, GATE_ICON: 12,
   GATE: 20, SECTION: 32, ICON_BUTTON: 26, FACE: 16, FACE_OVERLAP: 3,
