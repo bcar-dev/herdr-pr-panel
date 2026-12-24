@@ -64,7 +64,7 @@ copies them all or clears the selection. The links paste as a list, in the panel
 - :gitlab: [catalog!491](https://gitlab.com/example/catalog/-/merge_requests/491)
 ```
 
-With the keyboard in the panel, which a click in it gives, X
+The panel has the keyboard while the pointer rests on it, and gives it back to the terminal when the pointer leaves. X
 ticks the card under the pointer (Shift and X a range), `Cmd+C` (`Ctrl+C` off macOS) copies the ticked cards or else
 the one under the pointer, and Escape clears the selection. A selection
 stays after a copy, and a card in a folded section stays selected.

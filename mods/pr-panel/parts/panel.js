@@ -13,6 +13,7 @@ import { Folds } from "./folds.js";
 import { Header } from "./header.js";
 import { Hints } from "./hints.js";
 import { ElementId } from "./ids.js";
+import { Keyboard } from "./keyboard.js";
 import { legendView } from "./legend-view.js";
 import { CLEAR, glyph } from "./look.js";
 import { Menu } from "./menu.js";
@@ -39,7 +40,7 @@ const ListWords = Object.freeze({
 
 export class Panel {
   legendShown = false;
-  /** @type {any} The panel's keyboard focus, taken on a click in it */
+  /** @type {any} The panel's keyboard focus, taken while the pointer rests on it or on a click in it */
   focus;
 
   /**
@@ -57,6 +58,7 @@ export class Panel {
     this.picker = new Picker();
     this.ticks = new Ticks();
     this.menu = new Menu(this.ticks);
+    this.keyboard = new Keyboard(this.focus, () => Boolean(this.picker.opened || this.menu.opened));
     this.cards = new Cards(this.hints, this.arming, this.picker, this.ticks, this.menu);
     this.header = new Header(this.hints, {
       reload: (context) => this.reloadNow(context),
@@ -149,6 +151,7 @@ export class Panel {
       .track_focus(this.focus)
       .on_mouse_down(LEFT, () => this.focus.focus())
       .on_mouse_down(RIGHT, () => this.focus.focus())
+      .on_hover((hovered, context) => this.keyboard.hover(hovered, context))
       .on_key_down((/** @type {any} */ event, /** @type {Context} */ context) => this.keyDown(event, context))
       .size_full()
       .min_w_0()
